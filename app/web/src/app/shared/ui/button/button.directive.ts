@@ -1,5 +1,6 @@
-import { Directive, Input, computed, signal } from '@angular/core';
+import { Directive, computed, input } from '@angular/core';
 import { cva, type VariantProps } from 'class-variance-authority';
+import type { ClassValue } from 'clsx';
 import { hlm } from '../../../core/utils/hlm';
 
 export const buttonVariants = cva(
@@ -44,32 +45,17 @@ export type ButtonVariants = VariantProps<typeof buttonVariants>;
   },
 })
 export class HlmButtonDirective {
-  private readonly _userCls = signal<string>('');
-  private readonly _variant = signal<ButtonVariants['variant']>('default');
-  private readonly _size = signal<ButtonVariants['size']>('default');
-
-  @Input()
-  set class(value: string | undefined | null) {
-    this._userCls.set(value ?? '');
-  }
-
-  @Input()
-  set variant(value: ButtonVariants['variant']) {
-    this._variant.set(value);
-  }
-
-  @Input()
-  set size(value: ButtonVariants['size']) {
-    this._size.set(value);
-  }
+  readonly userClass = input<ClassValue>('', { alias: 'class' });
+  readonly variant = input<ButtonVariants['variant']>('default');
+  readonly size = input<ButtonVariants['size']>('default');
 
   protected readonly _computedClass = computed(() =>
     hlm(
       buttonVariants({
-        variant: this._variant(),
-        size: this._size(),
+        variant: this.variant(),
+        size: this.size(),
       }),
-      this._userCls()
+      this.userClass()
     )
   );
 }

@@ -14,6 +14,8 @@
 | 09 | [Plan del portal clínico](./09-plan-portal-clinico.md) | ¿Cómo construimos el frontend del portal (Angular + Spartan UI) con lo que ya tiene la API? |
 | 10 | [Plan de trabajo](./10-plan-trabajo.md) | ¿Qué falta, en qué sprint, con qué modelo de IA y cómo validamos las reglas? ¿Qué tareas ya terminamos? |
 | — | [Reglas de diseño](../app/web/AGENTS.md) | ¿Cómo se ve VetCare? Colores, tipografía, componentes, estados y textos del frontend |
-| ADR | [Decisiones de arquitectura](./adr/) | ¿Por qué elegimos lo que elegimos? |
+| 11 | [Despliegue en DigitalOcean](./11-despliegue-digitalocean.md) | ¿Cómo publico VetCare con HTTPS desde el panel web de DigitalOcean? |
+| ADR | [Decisiones de arquitectura](./adr/) | ¿Por qué elegimos lo que elegimos? (0001 MongoDB · 0002 Better Auth · 0003 Monorepo · 0004 Argon2id · 0005 DigitalOcean) |
+| — | [Cómo contribuir](../CONTRIBUTING.md) | ¿Cómo nombro ramas y commits y qué corro antes de un PR? |
 
 > Los diagramas están escritos en **Mermaid**: GitHub los muestra automáticamente y en VS Code se ven con la extensión *Markdown Preview Mermaid Support*.

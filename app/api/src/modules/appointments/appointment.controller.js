@@ -24,7 +24,7 @@ export async function create(req, res) {
 export async function update(req, res) {
   const { id } = idParamsSchema.parse(req.params);
   res.json({
-    appointment: await appointmentService.updateAppointment(id, req.body, req.user),
+    appointment: await appointmentService.updateAppointment(id, req.body),
   });
 }
 

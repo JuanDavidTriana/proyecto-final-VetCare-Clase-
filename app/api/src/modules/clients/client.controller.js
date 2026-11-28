@@ -13,7 +13,12 @@ export async function get(req, res) {
 }
 
 export async function create(req, res) {
-  res.status(201).json({ client: await clientService.createClient(req.body) });
+  const { client, temporaryPassword } = await clientService.createClient(req.body);
+  if (temporaryPassword) {
+    res.set('Cache-Control', 'no-store');
+    return res.status(201).json({ client, temporaryPassword });
+  }
+  res.status(201).json({ client });
 }
 
 export async function update(req, res) {

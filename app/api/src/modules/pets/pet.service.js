@@ -20,6 +20,24 @@ async function assertValidOwner(ownerId) {
   }
 }
 
+/**
+ * Agrega a cada mascota el resumen de su tutor (HU-09): solo id, nombre y teléfono.
+ * `owner` sigue siendo el id, para no cambiar el contrato de las demás operaciones.
+ */
+async function attachTutors(pets) {
+  const ids = [...new Set(pets.map((pet) => pet.owner.toString()))];
+  const tutors = await User.find({ _id: { $in: ids } }).select('name phone');
+  const byId = new Map(tutors.map((tutor) => [tutor.id, tutor]));
+
+  return pets.map((pet) => {
+    const tutor = byId.get(pet.owner.toString());
+    return {
+      ...pet.toJSON(),
+      tutor: tutor ? { id: tutor.id, name: tutor.name, phone: tutor.phone ?? null } : null,
+    };
+  });
+}
+
 export async function listPets(user, { search, species, owner, page, limit }) {
   const filter = {};
   if (isStaff(user)) {
@@ -28,9 +46,19 @@ export async function listPets(user, { search, species, owner, page, limit }) {
     filter.owner = user.id;
   }
   if (species) filter.species = species;
-  if (search) filter.name = { $regex: escapeRegex(search), $options: 'i' };
 
-  const [items, total] = await Promise.all([
+  if (search) {
+    // Texto literal, sin distinguir mayúsculas: nombre de la mascota o nombre del tutor.
+    const regex = { $regex: escapeRegex(search), $options: 'i' };
+    const conditions = [{ name: regex }];
+    if (isStaff(user)) {
+      const tutorIds = await User.distinct('_id', { role: ROLES.CLIENT, name: regex });
+      if (tutorIds.length > 0) conditions.push({ owner: { $in: tutorIds } });
+    }
+    filter.$or = conditions;
+  }
+
+  const [pets, total] = await Promise.all([
     Pet.find(filter)
       .sort({ name: 1 })
       .skip((page - 1) * limit)
@@ -38,21 +66,19 @@ export async function listPets(user, { search, species, owner, page, limit }) {
     Pet.countDocuments(filter),
   ]);
 
-  return { items, total, page, limit, pages: Math.ceil(total / limit) };
+  return { items: await attachTutors(pets), total, page, limit, pages: Math.ceil(total / limit) };
 }
 
 export async function getPet(id, user) {
-  return findAccessible(id, user);
+  const pet = await findAccessible(id, user);
+  const [withTutor] = await attachTutors([pet]);
+  return withTutor;
 }
 
-export async function createPet(data, user) {
-  let ownerId = user.id;
-  if (isStaff(user)) {
-    if (!data.owner) throw new AppError('El tutor (owner) es requerido', 400);
-    ownerId = data.owner;
-    await assertValidOwner(ownerId);
-  }
-  return Pet.create({ ...data, owner: ownerId });
+// Solo el personal llega aquí (lo exige el router). El tutor es obligatorio y debe ser un cliente activo (RN-17).
+export async function createPet(data) {
+  await assertValidOwner(data.owner);
+  return Pet.create(data);
 }
 
 export async function updatePet(id, data, user) {

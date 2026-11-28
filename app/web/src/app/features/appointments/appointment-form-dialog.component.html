@@ -1,0 +1,49 @@
+<app-dialog [open]="open()" [title]="isEdit ? 'Reprogramar cita' : 'Agendar cita'"
+  description="La hora es la de Colombia." (closed)="closed.emit()">
+  <form class="space-y-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (serverError()) {
+      <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ serverError() }}</div>
+    }
+
+    @if (hasFixedPet) {
+      <p class="text-sm text-slate-600">Mascota: <strong class="text-slate-900">{{ petOptions()[0]?.name }}</strong></p>
+    } @else {
+      <div class="grid sm:grid-cols-2 gap-4">
+        <app-form-field label="Buscar mascota" for="appt-pet-search" hint="Nombre de la mascota o del tutor">
+          <input hlmInput id="appt-pet-search" type="search" autocomplete="off" #petQuery (input)="searchPet(petQuery.value)" />
+        </app-form-field>
+        <app-form-field label="Mascota" for="appt-pet" [error]="error('pet')">
+          <select hlmInput id="appt-pet" formControlName="pet" [error]="!!error('pet')">
+            <option value="">{{ petOptions().length ? 'Elige una mascota' : 'Busca primero' }}</option>
+            @for (option of petOptions(); track option.id) {
+              <option [value]="option.id">{{ option.name }}{{ option.tutor ? ' · ' + option.tutor : '' }}</option>
+            }
+          </select>
+        </app-form-field>
+      </div>
+    }
+
+    <div class="grid sm:grid-cols-2 gap-4">
+      <app-form-field label="Veterinario" for="appt-vet" [error]="error('vet')">
+        <select hlmInput id="appt-vet" formControlName="vet" [error]="!!error('vet')">
+          <option value="">Elige un veterinario</option>
+          @for (vet of vets(); track vet.id) {
+            <option [value]="vet.id">{{ vet.name }}</option>
+          }
+        </select>
+      </app-form-field>
+      <app-form-field label="Fecha y hora" for="appt-date" [error]="error('date')">
+        <input hlmInput id="appt-date" type="datetime-local" [min]="minDate()" formControlName="date" [error]="!!error('date')" />
+      </app-form-field>
+    </div>
+
+    <app-form-field label="Motivo" for="appt-reason" [error]="error('reason')">
+      <textarea hlmInput id="appt-reason" rows="2" formControlName="reason" [error]="!!error('reason')"></textarea>
+    </app-form-field>
+
+    <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+      <button hlmBtn variant="outline" type="button" (click)="closed.emit()">Volver</button>
+      <button hlmBtn type="submit" [disabled]="submitting()">{{ submitting() ? 'Guardando…' : (isEdit ? 'Reprogramar' : 'Agendar cita') }}</button>
+    </div>
+  </form>
+</app-dialog>

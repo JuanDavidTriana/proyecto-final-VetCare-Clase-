@@ -1,59 +1,38 @@
-# Web
+# VetCare · Web (Angular + Spartan UI + Tailwind)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.6.
+Landing pública y portal clínico de VetCare. Las reglas de diseño están en [`AGENTS.md`](./AGENTS.md) y el plan del portal en [`docs/09-plan-portal-clinico.md`](../../docs/09-plan-portal-clinico.md).
 
-## Development server
-
-To start a local development server, run:
+## Desarrollo
 
 ```bash
-ng serve
+npm ci
+npm start          # http://localhost:4200, con proxy de /api y /health hacia localhost:3000
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+La API debe estar corriendo (`cd ../api && npm run dev`). Ver [`../README-DESPLIEGUE.md`](../README-DESPLIEGUE.md).
 
-## Code scaffolding
+## Comandos
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+| Comando | Qué hace | Puerta del plan |
+|---|---|---|
+| `npm run lint` | ESLint con `angular-eslint` (convenciones y accesibilidad de plantillas) | G1 · RD-12 |
+| `npm run check:design` | Reglas de `AGENTS.md`: colores, botón primario, `aria-label`, traducciones, HTTP en `core/`, estilos del portal y permisos sincronizados | G4 · RD-01, 02, 04, 08, 09, 13, 14 |
+| `npm run permissions:sync` | Regenera `src/app/core/permissions/permissions.generated.ts` desde `docs/permisos.json` | RD-09 |
+| `npx ng build` | Build de producción (el CI falla también con advertencias) | RD-16 |
+| `npx ng test --watch=false` | Tests unitarios con Vitest | G2 |
 
-```bash
-ng generate component component-name
+Si cambias `docs/permisos.json`, ejecuta `npm run permissions:sync` y sube el archivo generado: el build de Docker solo ve esta carpeta.
+
+## Estructura
+
+```text
+src/app/
+├── core/        # auth (servicio y guards), http (interceptores), api (un servicio por recurso),
+│                # i18n/labels.ts, permissions (generado), models, ui/toast, utils (fechas, errores)
+├── shared/
+│   ├── ui/          # directivas hlm*: button, badge, card, input, label, skeleton, table
+│   └── components/  # dialog, confirm-dialog, empty-state, error-state, form-field, pagination,
+│                    # status-badge, toast-outlet, navbar y footer de la landing
+├── layouts/     # public-layout (landing, login, registro) y portal-layout (sidebar por rol)
+└── features/    # home, auth, dashboard, pets, clients, appointments, staff
 ```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.

@@ -35,6 +35,12 @@ export async function listStaff({ search, role, active, page, limit }) {
 
 export const getStaff = findStaff;
 
+// Lista mínima para elegir veterinario al agendar: solo id y nombre de los activos (D-05).
+export async function listActiveVets() {
+  const vets = await User.find({ role: ROLES.VET, active: true }).select('name').sort({ name: 1 });
+  return vets.map((vet) => ({ id: vet.id, name: vet.name }));
+}
+
 export async function createStaff(data) {
   const { password, ...userData } = data;
   const user = await User.create(userData);

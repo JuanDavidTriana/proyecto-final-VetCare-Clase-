@@ -1,0 +1,97 @@
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ title() }}</h1>
+      <p class="text-sm text-slate-600">
+        {{ auth.isStaff() ? 'Busca por nombre de la mascota o del tutor.' : 'Las mascotas que la clínica tiene registradas a tu nombre.' }}
+      </p>
+    </div>
+    @if (canCreate()) {
+      <button hlmBtn type="button" (click)="formOpen.set(true)">
+        <ng-icon name="lucidePlus" class="text-lg" />
+        Registrar mascota
+      </button>
+    }
+  </div>
+
+  <div class="grid sm:grid-cols-3 gap-4">
+    <div class="sm:col-span-2">
+      <label hlmLabel for="pets-search">Buscar</label>
+      <input hlmInput id="pets-search" type="search" placeholder="Toby, María Pérez…" autocomplete="off"
+        #searchBox (input)="onSearch(searchBox.value)" />
+    </div>
+    <div>
+      <label hlmLabel for="pets-species">Especie</label>
+      <select hlmInput id="pets-species" #speciesBox (change)="onSpecies(speciesBox.value)">
+        <option value="">Todas</option>
+        @for (s of species; track s) {
+          <option [value]="s">{{ speciesLabels[s] }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="space-y-3">
+      @for (row of [1, 2, 3, 4]; track row) {
+        <span hlmSkeleton class="h-12 w-full"></span>
+      }
+    </div>
+  } @else if (error()) {
+    <app-error-state [message]="error()!" (retry)="load()" />
+  } @else if (data(); as page) {
+    @if (page.items.length === 0) {
+      <app-empty-state
+        illustration="undraw-hero-pets"
+        [title]="search() || speciesFilter() ? 'No hay mascotas con esos filtros' : 'Todavía no hay mascotas'"
+        [description]="canCreate() ? 'Registra la primera mascota para abrir su ficha.' : 'Cuando la clínica registre tus mascotas aparecerán aquí.'"
+      >
+        @if (canCreate() && !search() && !speciesFilter()) {
+          <button hlmBtn variant="outline" type="button" (click)="formOpen.set(true)">Registrar mascota</button>
+        }
+      </app-empty-state>
+    } @else {
+      <div hlmTableContainer>
+        <table hlmTable>
+          <caption class="sr-only">{{ title() }}</caption>
+          <thead>
+            <tr>
+              <th hlmTh scope="col">Nombre</th>
+              <th hlmTh scope="col">Especie</th>
+              <th hlmTh scope="col">Sexo</th>
+              @if (auth.isStaff()) {
+                <th hlmTh scope="col">Tutor</th>
+                <th hlmTh scope="col">Teléfono</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (pet of page.items; track pet.id) {
+              <tr class="hover:bg-emerald-50/40">
+                <td hlmTd>
+                  <a [routerLink]="['/portal/mascotas', pet.id]" class="font-semibold text-emerald-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded">
+                    {{ pet.name }}
+                  </a>
+                  @if (pet.breed) {
+                    <span class="block text-xs text-slate-500">{{ pet.breed }}</span>
+                  }
+                </td>
+                <td hlmTd>{{ speciesText(pet.species) }}</td>
+                <td hlmTd>{{ sexText(pet.sex) }}</td>
+                @if (auth.isStaff()) {
+                  <td hlmTd>{{ pet.tutor?.name ?? '—' }}</td>
+                  <td hlmTd class="whitespace-nowrap">{{ pet.tutor?.phone ?? '—' }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pagination [page]="page.page" [pages]="page.pages" [total]="page.total" (pageChange)="goTo($event)" />
+    }
+  }
+</div>
+
+@if (canCreate()) {
+  <app-pet-form-dialog [open]="formOpen()" (closed)="formOpen.set(false)" (saved)="onSaved($event)" />
+}

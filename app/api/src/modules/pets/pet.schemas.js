@@ -15,8 +15,8 @@ const petFields = {
   notes: z.string().trim().max(1000).optional(),
 };
 
-// `owner` solo lo usa el personal; para un cliente se ignora y se usa su propio id
-export const createPetSchema = z.object({ ...petFields, owner: objectId.optional() });
+// Solo el personal crea mascotas (D-01), así que el tutor (`owner`) es obligatorio.
+export const createPetSchema = z.object({ ...petFields, owner: objectId });
 
 export const updatePetSchema = z
   .object(petFields)

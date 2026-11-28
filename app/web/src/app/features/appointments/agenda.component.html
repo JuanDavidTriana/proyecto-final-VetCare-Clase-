@@ -1,0 +1,140 @@
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">Agenda</h1>
+      <p class="text-sm text-slate-600 first-letter:uppercase">{{ dayTitle() | date: "EEEE d 'de' MMMM" }}</p>
+    </div>
+    @if (canCreate()) {
+      <button hlmBtn type="button" (click)="openCreate()">
+        <ng-icon name="lucidePlus" class="text-lg" />
+        Agendar cita
+      </button>
+    }
+  </div>
+
+  <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+    <div class="lg:col-span-2">
+      <label hlmLabel for="agenda-day">Día</label>
+      <div class="flex gap-2">
+        <button hlmBtn variant="outline" size="icon" type="button" aria-label="Día anterior" (click)="shiftDay(-1)">
+          <ng-icon name="lucideChevronLeft" class="text-lg" />
+        </button>
+        <input hlmInput id="agenda-day" type="date" [value]="day()" #dayBox (change)="setDay(dayBox.value)" />
+        <button hlmBtn variant="outline" size="icon" type="button" aria-label="Día siguiente" (click)="shiftDay(1)">
+          <ng-icon name="lucideChevronRight" class="text-lg" />
+        </button>
+        <button hlmBtn variant="secondary" type="button" [disabled]="day() === today" (click)="goToday()">Hoy</button>
+      </div>
+    </div>
+    <div>
+      <label hlmLabel for="agenda-vet">Veterinario</label>
+      <select hlmInput id="agenda-vet" #vetBox (change)="setVet(vetBox.value)">
+        <option value="" [selected]="!vetFilter()">Todos</option>
+        @for (vet of vets(); track vet.id) {
+          <option [value]="vet.id" [selected]="vet.id === vetFilter()">{{ vet.name }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label hlmLabel for="agenda-status">Estado</label>
+      <select hlmInput id="agenda-status" #statusBox (change)="setStatus(statusBox.value)">
+        <option value="">Todos</option>
+        @for (s of statuses; track s) {
+          <option [value]="s">{{ statusLabels[s] }}</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="space-y-3">
+      @for (row of [1, 2, 3]; track row) {
+        <span hlmSkeleton class="h-14 w-full"></span>
+      }
+    </div>
+  } @else if (error()) {
+    <app-error-state [message]="error()!" (retry)="load()" />
+  } @else if (items().length === 0) {
+    <app-empty-state illustration="undraw-calendar-booking" title="No hay citas este día"
+      [description]="canCreate() ? 'Agenda una cita o cambia el día o los filtros.' : 'Cambia el día o los filtros.'" />
+  } @else {
+    <div hlmTableContainer>
+      <table hlmTable>
+        <caption class="sr-only">Citas del día</caption>
+        <thead>
+          <tr>
+            <th hlmTh scope="col">Hora</th>
+            <th hlmTh scope="col">Mascota</th>
+            <th hlmTh scope="col">Veterinario</th>
+            <th hlmTh scope="col">Motivo</th>
+            <th hlmTh scope="col">Estado</th>
+            <th hlmTh scope="col"><span class="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (a of items(); track a.id) {
+            <tr class="hover:bg-emerald-50/40">
+              <td hlmTd class="whitespace-nowrap font-semibold text-slate-900">{{ a.date | date: 'h:mm a' }}</td>
+              <td hlmTd>
+                @if (a.pet) {
+                  <a [routerLink]="['/portal/mascotas', a.pet.id]" class="font-semibold text-emerald-700 hover:underline">{{ a.pet.name }}</a>
+                } @else {
+                  —
+                }
+              </td>
+              <td hlmTd>{{ a.vet?.name ?? '—' }}</td>
+              <td hlmTd class="max-w-xs">{{ a.reason }}</td>
+              <td hlmTd><app-status-badge [status]="a.status" /></td>
+              <td hlmTd>
+                @if (a.status === 'scheduled') {
+                  <div class="flex justify-end gap-1">
+                    @if (canMarkDone()) {
+                      <button hlmBtn variant="ghost" size="sm" type="button" [disabled]="busyId() === a.id" (click)="markDone(a)">
+                        <ng-icon name="lucideCheck" class="text-base" />
+                        Atender
+                      </button>
+                    }
+                    @if (canReschedule()) {
+                      <button hlmBtn variant="ghost" size="sm" type="button" (click)="openReschedule(a)">
+                        <ng-icon name="lucideCalendarClock" class="text-base" />
+                        Reprogramar
+                      </button>
+                    }
+                    @if (canCancel()) {
+                      <button hlmBtn variant="ghost" size="sm" type="button" (click)="pending.set({ kind: 'cancel', appointment: a })">
+                        <ng-icon name="lucideBan" class="text-base" />
+                        Cancelar
+                      </button>
+                    }
+                  </div>
+                }
+                @if (canDelete()) {
+                  <div class="flex justify-end">
+                    <button hlmBtn variant="ghost" size="icon" type="button" class="text-red-600 hover:bg-red-50 hover:text-red-700"
+                      [attr.aria-label]="'Eliminar la cita de ' + (a.pet?.name ?? 'la mascota')"
+                      (click)="pending.set({ kind: 'delete', appointment: a })">
+                      <ng-icon name="lucideTrash2" class="text-base" />
+                    </button>
+                  </div>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>
+
+@if (canCreate() || canReschedule()) {
+  <app-appointment-form-dialog [open]="formOpen()" [appointment]="editing()" (closed)="formOpen.set(false)" (saved)="onSaved()" />
+}
+<app-confirm-dialog
+  [open]="pending() !== null"
+  [title]="pendingTitle()"
+  [message]="pending()?.kind === 'delete' ? 'La cita se borrará de la agenda. Esta acción no se puede deshacer.' : 'La cita quedará cancelada y no se podrá atender.'"
+  [confirmLabel]="pending()?.kind === 'delete' ? 'Eliminar cita' : 'Cancelar cita'"
+  [busy]="busyId() !== null"
+  (cancelled)="pending.set(null)"
+  (confirmed)="confirmPending()"
+/>

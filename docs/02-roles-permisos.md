@@ -30,7 +30,7 @@ Leyenda: ✅ permitido · 👁️ solo lectura · 🔒 solo sus propios datos ·
 | **Vacunas**: ver | ✅ | ✅ | ✅ | 🔒 |
 | **Dashboard** con indicadores de la clínica | ✅ | 👁️ (su agenda) | 👁️ (agenda del día) | ❌ |
 
-¹ Solo veterinarios activos, con id y nombre (`GET /api/users/vets`, tarea 2.4, decisión D-05).
+¹ Solo veterinarios activos, con id y nombre (`GET /api/users/vets`, decisión D-05).
 
 > La matriz se mantiene sincronizada con [`permisos.json`](./permisos.json), que leen los tests de permisos y el menú del portal. Las decisiones D-01 a D-06 se aprobaron el 20 de noviembre de 2026 ([ver sección 5 del plan de trabajo](./10-plan-trabajo.md#5-decisiones-previas-aprobadas)). Si se cambia una, se cambian los dos archivos.
 

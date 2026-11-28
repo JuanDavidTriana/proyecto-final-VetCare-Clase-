@@ -44,9 +44,12 @@ services:
       # Dentro de la red de Docker, Mongo se llama "mongo", no "localhost"
       MONGO_URI: mongodb://vetcare:vetcare123@mongo:27017/vetcare?authSource=admin
       CORS_ORIGIN: http://localhost:4200
-      BETTER_AUTH_URL: http://localhost:3000
+      # La URL pública es la del proxy de nginx (mismo origen que la web, plan 09).
+      BETTER_AUTH_URL: http://localhost:4200
       # Solo para desarrollo local. En producción va como secreto de la plataforma.
       BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-dev-only-secret-change-me-0123456789abcdef}
+      # nginx pone la IP real del cliente en x-forwarded-for (rate limit de login por persona).
+      CLIENT_IP_HEADER: x-forwarded-for
       TZ: America/Bogota
     depends_on:
       mongo:

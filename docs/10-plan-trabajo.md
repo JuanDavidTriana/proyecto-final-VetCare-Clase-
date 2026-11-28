@@ -72,7 +72,7 @@ flowchart LR
 
 | ID | Regla | Fuente | Test que la valida |
 |---|---|---|---|
-| RN-01 | Un cliente nunca ve datos de otro cliente (mascotas, citas, historias, vacunas) | 02 · regla 1 | `api/tests/ownership.test.js` |
+| RN-01 | Un cliente nunca ve datos de otro cliente (mascotas, citas, historias, vacunas) | 02 · regla 1 | `api/tests/permissions.matrix.test.js` (acceso `own`: 404 sobre lo ajeno y listas filtradas) + tests de `pets` y `appointments` |
 | RN-02 | Cada rol solo hace lo que permite la matriz de permisos | 02 · matriz | `api/tests/permissions.matrix.test.js` (lee `docs/permisos.json`) |
 | RN-03 | El veterinario de una consulta se toma de la sesión, nunca del body | 02 · regla 2 | `api/tests/records.test.js` |
 | RN-04 | El registro público siempre crea `client`, aunque envíen `role` | 02 · regla 3 | `api/tests/auth.test.js` |
@@ -86,8 +86,8 @@ flowchart LR
 | RN-12 | La historia clínica se ordena de la más reciente a la más antigua e incluye el nombre del veterinario | HU-17 | `api/tests/records.test.js` |
 | RN-13 | `nextDueDate` debe ser posterior a `appliedAt` | HU-18 | `api/tests/vaccinations.test.js` |
 | RN-14 | `GET /api/vaccinations/due?days=30` devuelve mascota y teléfono del tutor, y usa el índice `nextDueDate` | HU-19 | `api/tests/vaccinations.test.js` (incluye `explain()`) |
-| RN-15 | El filtro `?date=` de citas usa el día en hora de Colombia (America/Bogota), no en UTC | HU-14 | `api/tests/appointments.test.js` |
-| RN-16 | La contraseña nunca aparece en una respuesta | HU-02 | `api/tests/no-password-leak.test.js` (recorre todos los endpoints) |
+| RN-15 | El filtro `?date=` de citas usa el día en hora de Colombia (America/Bogota), no en UTC | HU-14 | `api/tests/appointments.test.js` + `api/tests/dates.test.js` (unitario) + `web/src/app/core/utils/dates.spec.ts` |
+| RN-16 | La contraseña nunca aparece en una respuesta. Única excepción propuesta: `temporaryPassword` en `POST /api/clients` cuando el API la genera (HU-07; **pendiente de aprobar, D-07**) | HU-02 | `api/tests/no-password-leak.test.js` (recorre todos los endpoints) |
 | RN-17 | La mascota solo se asocia a un tutor `client` activo | HU-08 | `api/tests/pets.test.js` |
 
 > **Una sola fuente de verdad para los permisos.** La matriz de `02-roles-permisos.md` se pasa también a `docs/permisos.json` (rol × endpoint → código esperado). El test `permissions.matrix.test.js` recorre ese archivo y la interfaz construye su menú con la misma información. Si alguien cambia la matriz, el test lo detecta.
@@ -158,6 +158,9 @@ La documentación y el código no coincidían en algunos permisos. El **Product 
 | D-04 | Cliente agenda o cancela sus citas | Permitido | No | ✅ Aprobada: **Seguir la matriz** para el MVP (solo lectura). Pasar a la versión 2 |
 | D-05 | Veterinario y auxiliar listan al personal | No | Sí (lectura) | ✅ Aprobada: Crear `GET /api/users/vets` (id y nombre), como propone el plan 09, y anotarlo así en la matriz |
 | D-06 | Cliente edita su perfil | No existe | Sí | ✅ Aprobada: **Sacarlo del MVP** y marcarlo ❌ en la matriz |
+| D-07 | Contraseña temporal del tutor (HU-07) | El API la genera y la devuelve una sola vez en `temporaryPassword` | RN-16: la contraseña nunca viaja en una respuesta | ⏳ **Pendiente del PO.** Alternativa: que el formulario la genere con el botón "Generar" (plan 09) y el API nunca devuelva contraseñas |
+| D-08 | ¿El dueño puede ser asignado como veterinario de una cita? | El API lo acepta, pero `/vets` no lo lista | D-02: el dueño "a veces atiende" | ⏳ **Pendiente del PO.** O `/vets` incluye al dueño, o se quita al dueño de `assertValidVet` |
+| D-09 | Cambios de estado de cita | Desde el 27 nov: solo `done` o `cancelled`, y solo desde `scheduled` (409 si la cita ya está cerrada) | Sin regla | ⏳ **Pendiente de confirmar por el PO.** Se aplicó la recomendación de la sección 9 ("si no hay respuesta, aplicar las recomendaciones") porque HU-14 ya decía "acepta done o cancelled". Si el PO decide otra cosa, se cambia `appointment.service.js` y su test |
 
 > Si el PO decide algo distinto, solo cambia `docs/permisos.json`; los tests y el menú se ajustan solos.
 
@@ -187,6 +190,24 @@ Velocidad esperada: 15 a 25 SP por sprint (ver `07-scrum.md`). Límite WIP: 1 hi
 | 2.12 | Lint de Angular con `@angular-eslint` (script `lint` en web y paso en el CI) | T-04 | — | Sonnet (configuración) · Opus (revisión) | G1, RD-12 |
 
 **Ceremonias:** planning con Opus para dividir tareas · dailies resumidas con Haiku · review con la verificación manual del plan 09 · retro *Start / Stop / Continue*.
+
+#### Estado del Sprint 2 al 27 de noviembre de 2026
+
+| # | Estado | Dónde quedó |
+|---|---|---|
+| 2.1 | ✅ Hecha (falta subirla en un PR) | `docs/permisos.json` v2 |
+| 2.2 | 🔎 En revisión | CI con lint, diseño, build y tests en `.github/workflows/ci.yml`; falta verlo en verde en GitHub y la prueba del test roto |
+| 2.3 | ⏳ Pendiente | Necesita `gh` con acceso al repo: `node scripts/crear-backlog.mjs` (ya lee el estado de `backlog.json`) |
+| 2.4 | 🔎 En revisión | Hecha el 21 nov; registrada hoy en la bitácora |
+| 2.5 | 🔎 En revisión | `utils/dates.js` y filtro `?date=` en hora de Colombia |
+| 2.6 | 🔎 En revisión | `permissions.matrix.test.js` y `no-password-leak.test.js` |
+| 2.7 · 2.8 | 🔎 En revisión | `core/`, kit `hlm*`, layouts, `check-design.mjs` y `sync-permissions.mjs` |
+| 2.9 | 🔎 En revisión | Tutores, mascotas y personal |
+| 2.10 | 🔎 En revisión | Agenda, formulario de cita y "Mis citas" |
+| 2.11 | 🔎 En revisión | ADR-0004 y documentos 04, 05, 06, 07, 03, `backlog.json`, `CONTRIBUTING.md` |
+| 2.12 | 🔎 En revisión | `angular-eslint` (`npm run lint`) y paso en el CI |
+
+**El plan de los Sprints 3 y 4 no cambia:** el frontend del Sprint 2 quedó construido, así que no hay arrastre de SP. Antes de la planning del Sprint 3 falta cerrar las puertas G6 a G8 de lo que está en revisión (ver la sección 7).
 
 ### Sprint 3 · Historia clínica, vacunas y calidad · ≈ 23 SP
 
@@ -254,15 +275,39 @@ Avance del proyecto: 58 % · Pendiente: 41 SP
 |---|---|---|---|:-:|---|---|---|:-:|
 | 2026-11-20 | 2.1 | Decisiones D-01 a D-06 y `docs/permisos.json` | — | — | Sin PR (cambio local, pendiente de subir) | Opus (opciones y permisos.json) · PO (decide) · Haiku (docs) · Opus (revisión) | RN-02, RD-09 (fuente de verdad) | ✅ |
 | 2026-11-20 | 2.2 | **En curso.** CI con lint y tests (`.github/workflows/ci.yml`), README raíz con badge, 2 correcciones de lint en la API y lockfile de la web regenerado | T-04 | 2 | Sin PR (pendiente de subir) | Haiku (YAML, README y correcciones de lint: debió pasar a Sonnet por tocar código) · Opus (revisión G6: rechazada el 20 nov) · Opus (correcciones de la revisión) | Comprobado aquí: lint de la API, build y tests de la web, verificación de RD-16. Falta en GitHub: los dos jobs en verde y la prueba del test roto | ⏳ No informada: faltan G6 sobre el PR, G7 y G8 |
+| 2026-11-21 | 2.3 | Tablero de GitHub Projects con el backlog: milestones, issues, columnas y campos (script `scripts/crear-backlog.mjs`) | T-05 | 1 | Sin PR | Haiku (script y documentación) | Script probado en simulación; no probado contra GitHub | ⏳ Pendiente: falta ejecutar el script con acceso a GitHub y la revisión del Scrum Master |
+
+| 2026-11-21 | 2.4 | Ajustes de backend: `GET /api/users/vets` (D-05), mascotas y citas en solo lectura para el cliente (D-01, D-04), eliminar mascota solo dueño (D-03), datos del tutor en mascotas (HU-09) y contraseña temporal (HU-07) | HU-07, 09, 10 | 3 | Sin PR | Sin registrar en su momento (se registró el 27 nov) | RN-01, RN-02, RN-07, RN-17 · `users-vets.test.js`, `pets.test.js`, `clients.test.js`, `password.test.js` | ⏳ Faltan G6 a G8 |
+| 2026-11-27 | 2.5 | Filtro `?date=` en hora de Colombia (`utils/dates.js`). Además: D-09 aplicada como recomendación, módulo de citas con nombres en singular, `/health` con `uptimeSeconds` | HU-14 | — | Sin PR | Opus | RN-15, D-09 · `dates.test.js` (pasa) y 3 casos nuevos en `appointments.test.js` | ⏳ Faltan G6 a G8 |
+| 2026-11-27 | 2.6 | `permissions.matrix.test.js` (recorre `docs/permisos.json`: 401, 403, 2xx, `own`, id inválido) y `no-password-leak.test.js` | HU-20 | — | Sin PR | Opus (diseño y código) | RN-01, RN-02, RN-07, RN-16 | ⏳ Faltan G6 a G8 |
+| 2026-11-27 | 2.7 · 2.8 | Proxy (`proxy.conf.json`, nginx), `AuthService`, interceptores, guards, `labels.ts`, kit `hlm*` (input, label, skeleton, table), diálogos, estados, layouts público y portal, `check-design.mjs` y `sync-permissions.mjs` | HU-11 | 5 | Sin PR | Opus (auth, guards y validadores) · Opus (resto, en lugar de Sonnet) | RD-01 a RD-06, RD-08, RD-09, RD-12 a RD-16 · 26 tests de Vitest | ⏳ Faltan G6 a G8 |
+| 2026-11-27 | 2.9 | Pantallas de mascotas (lista, ficha, formulario), tutores (lista, ficha, formulario con contraseña temporal) y personal | HU-12 | 5 | Sin PR | Opus | RD-02 a RD-07, RD-09 · prueba de humo en navegador | ⏳ Faltan G6 a G8 |
+| 2026-11-27 | 2.10 | Agenda del día (filtros, atender, reprogramar, cancelar, eliminar), formulario de cita con choque 409 en el campo y "Mis citas" del tutor | HU-15 | 5 | Sin PR | Opus | RN-08 a RN-10, RN-15, RD-03, RD-06, RD-07 · prueba de humo en navegador | ⏳ Faltan G6 a G8 |
+| 2026-11-27 | 2.11 | ADR-0004 (Argon2id), documentos 04, 05, 06, 07, 03, `backlog.json`, README, `CONTRIBUTING.md`, guía de despliegue y `AGENTS.md` | — | — | Sin PR | Opus (ADR y docs) | Revisión del equipo pendiente | ⏳ Falta revisión del equipo |
+| 2026-11-27 | 2.12 | `angular-eslint` con reglas de §11 (OnPush, `inject()`, signals, control flow) y accesibilidad de plantillas; script `lint` y paso en el CI. Las directivas `hlm*` pasaron a signal inputs | T-04 | — | Sin PR | Opus | G1, RD-12 | ⏳ Faltan G6 a G8 |
+
+| 2026-11-27 | — | **Despliegue de prueba:** `app/docker-compose.test.yml` (proyecto aparte, puerto 4300, carga de datos automática), `scripts/despliegue-test.sh` / `.ps1` y `scripts/verificar-despliegue.mjs` (24 pruebas de carga de datos y humo contra la URL). El seed pasó a `src/seed/demo-data.js` y ahora crea citas; `COOKIE_SECURE` configurable | HU-25, HU-26 (adelanto) | — | Sin PR | Opus | Verificación probada contra una API simulada (24/24) y en el caso de fallo; `docker compose config` válido. Falta correrlo con Docker real | ⏳ Faltan G6 a G8 |
+| 2026-11-27 | — | **Pruebas de carga de datos:** `tests/seed.test.js` (cantidades, idempotencia, login de cada usuario demo, hash Argon2id, RN-01, RN-15 y RN-09 sobre los datos cargados) | HU-01, HU-20 | — | Sin PR | Opus | Necesita MongoDB en memoria: correr `npm test` | ⏳ Faltan G6 a G8 |
+| 2026-11-27 | 2.2 | **Prueba que falla a propósito:** `tests/ejemplo-prueba-fallida.test.js` espera el campo viejo `uptime` de `/health` (el contrato cambió a `uptimeSeconds`). Sirve de ejemplo para la clase y para la validación de 2.2: "el CI falla a propósito con un test roto y pasa al arreglarlo" | T-04 | — | Sin PR | Opus | Comprobado aquí: `npm test` falla y señala el campo. **Mientras exista, el job de la API del CI queda en rojo** | ⏳ Arreglarlo o borrarlo después de la demostración |
+
+| 2026-11-27 | — | **Despliegue en DigitalOcean App Platform:** `.do/app.yaml` (web estática, API, job de carga PRE_DEPLOY, ingreso `/api` y `/health` en el mismo dominio), guía `docs/11-despliegue-digitalocean.md` y ADR-0005. En la API: IP real del cliente configurable (`CLIENT_IP_HEADER`) para el rate limit de Express y de Better Auth, y soporte de MongoDB administrado (`MONGO_CA_CERT`, `MONGO_DB_NAME`). `engines.node` en la web | HU-26 (adelanto) | — | Sin PR | Opus | `tests/deploy-config.test.js` (pasa, 7 casos). El app spec no se ha aplicado en DigitalOcean | ⏳ Falta el primer despliegue real y G6 a G8 |
+
+> **Corrección encontrada al preparar el despliegue:** detrás de un proxy (nginx o DigitalOcean) el límite de 20 intentos de login usaba la IP del proxy, así que era **compartido por todos los usuarios**. Una clase entera iniciando sesión a la vez se habría bloqueado. Ahora se usa la IP real del cliente.
+
+> **Cómo se verificó lo del 27 nov (y qué falta).** En un entorno aislado: `npm run lint` de la API y de la web, `npm run check:design`, `ng build` de producción sin advertencias, 26 tests de Vitest y los tests de la API que no usan base de datos (32). Además, una prueba de humo con Chrome contra una API simulada: 20 comprobaciones (login y `returnUrl`, menú por rol, tutor con contraseña temporal, mascota, cita en hora de Colombia con el navegador en otra zona, 409 en el campo de hora, atender solo vet/dueño, tutor en solo lectura, drawer a 375 px, sin valores técnicos visibles). **No se pudieron correr** los tests de la API que usan `mongodb-memory-server` (la descarga del binario de MongoDB estaba bloqueada), entre ellos `permissions.matrix.test.js`, `no-password-leak.test.js` y los casos nuevos de `appointments.test.js`: hay que correr `npm test` en `app/api` antes de abrir el PR. Tampoco se hizo la revisión G6 con Opus en sesión nueva ni la prueba manual con el stack de Docker.
+>
+> **Modelos.** El plan asigna la implementación a Sonnet; en esta entrega Opus hizo diseño, código y documentación en la misma sesión. Por eso la revisión G6 debe hacerla `vetcare-revisor` en una sesión nueva, sin haber visto la implementación.
 
 ## 8. Seguimiento (burndown)
 
 | Corte | SP pendientes previstos | SP pendientes reales | % avance |
 |---|:-:|:-:|:-:|
 | Inicio (20 nov) | 57 | 57 | 42 % |
-| Fin Sprint 2 | 36 | | |
+| Fin Sprint 2 | 36 | 37 en código · 57 con DoD (27 nov) | 62 % en código · 42 % con DoD |
 | Fin Sprint 3 | 13 | | |
 | Fin Sprint 4 | 0 | | 100 % |
+
+El 27 nov quedaron 20 SP con el código terminado (todo el Sprint 2 menos T-05). Solo cuentan como hechos cuando pasen G6 a G8; si el PO los acepta en la review, el avance pasa a 62 % y quedan 37 SP.
 
 Haiku actualiza esta tabla cada vez que se registra una tarea terminada (sección 7) y la revisa al cierre de cada sprint con los datos del tablero.
 

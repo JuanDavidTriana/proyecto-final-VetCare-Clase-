@@ -2,6 +2,8 @@
 
 > Este archivo se genera a partir de [`backlog.json`](./backlog.json). Para cargarlo en GitHub como issues usa `scripts/crear-backlog.mjs` (ver el README).
 
+> **Estado (27 nov 2026):** las historias marcadas con `🔎 En revisión` tienen el código terminado y verificado localmente, pero aún les falta PR, revisión de reglas (G6), aprobación humana (G7) y aceptación del PO (G8). Por eso sus criterios siguen en `[ ]`: pasan a `[x]` cuando cumplan la DoD ([bitácora](./10-plan-trabajo.md#7-registro-de-tareas-terminadas)).
+
 ## Formato
 
 Cada historia sigue el formato **Como** *rol* **quiero** *acción* **para** *beneficio*, con **criterios de aceptación** verificables y una estimación en **story points** (escala Fibonacci: 1, 2, 3, 5, 8). Las tareas técnicas (`T-xx`) y algunas historias de calidad no siguen el formato de usuario, pero sí tienen criterios.
@@ -54,7 +56,7 @@ Cada historia sigue el formato **Como** *rol* **quiero** *acción* **para** *ben
 - [ ] Las variables de entorno se validan al arrancar
 - [ ] .env no se sube al repo; existe .env.example
 
-#### T-04 · Pipeline de CI con lint y tests  `Sprint 0 · Setup` `2 SP`
+#### T-04 · Pipeline de CI con lint y tests  `Sprint 0 · Setup` `2 SP` `🔎 En revisión`
 
 > Como equipo quiero que cada PR ejecute lint y tests para no romper main.
 
@@ -128,15 +130,15 @@ Cada historia sigue el formato **Como** *rol* **quiero** *acción* **para** *ben
 **Criterios de aceptación**
 - [ ] GET /api/users?role=vet filtra por rol
 - [ ] PATCH /api/users/:id edita los datos
-- [ ] PATCH /api/users/:id/deactivate pone active en false (no se borra)
+- [ ] PATCH /api/users/:id con { active: false } desactiva (no se borra)
 
-#### HU-07 · Registrar tutor  `Pacientes` `2 SP`
+#### HU-07 · Registrar tutor  `Pacientes` `2 SP` `🔎 En revisión`
 
 > Como auxiliar quiero registrar al tutor que llega a la clínica para asociarle sus mascotas.
 
 **Criterios de aceptación**
 - [ ] POST /api/clients crea un usuario client con nombre, correo, teléfono y documento
-- [ ] Se genera una contraseña temporal
+- [ ] Si no se envía contraseña, se genera una temporal y se devuelve una sola vez en `temporaryPassword`
 - [ ] Lo pueden usar owner, vet y assistant
 
 #### HU-08 · Registrar mascota  `Pacientes` `3 SP`
@@ -148,21 +150,21 @@ Cada historia sigue el formato **Como** *rol* **quiero** *acción* **para** *ben
 - [ ] owner debe ser un usuario con rol client que exista
 - [ ] species es uno de: dog, cat, bird, rabbit, other
 
-#### HU-09 · Listar y buscar mascotas  `Pacientes` `3 SP`
+#### HU-09 · Listar y buscar mascotas  `Pacientes` `3 SP` `🔎 En revisión`
 
 > Como personal de la clínica quiero buscar mascotas por nombre o tutor para encontrarlas rápido.
 
 **Criterios de aceptación**
-- [ ] GET /api/pets?q=toby busca sin distinguir mayúsculas
+- [ ] GET /api/pets?search=toby busca sin distinguir mayúsculas, por nombre de la mascota o del tutor
 - [ ] Para el rol client solo devuelve sus mascotas
-- [ ] La respuesta incluye el nombre y el teléfono del tutor
+- [ ] Cada mascota incluye `tutor` con id, nombre y teléfono
 
-#### HU-10 · Ver, editar y eliminar mascota  `Pacientes` `3 SP`
+#### HU-10 · Ver, editar y eliminar mascota  `Pacientes` `3 SP` `🔎 En revisión`
 
 > Como personal de la clínica quiero ver y actualizar la ficha de una mascota para mantener sus datos al día.
 
 **Criterios de aceptación**
-- [ ] GET /api/pets/:id devuelve 403 si un client pide una mascota ajena
+- [ ] GET /api/pets/:id devuelve 404 si un client pide una mascota ajena (no revela que existe)
 - [ ] PATCH /api/pets/:id valida los datos
 - [ ] DELETE /api/pets/:id solo lo puede usar owner
 - [ ] Un id inválido devuelve 400 y uno inexistente 404
@@ -171,7 +173,7 @@ Cada historia sigue el formato **Como** *rol* **quiero** *acción* **para** *ben
 
 **Objetivo del sprint:** Un auxiliar puede iniciar sesión, registrar una mascota y agendarle una cita desde la interfaz.
 
-#### HU-11 · Pantalla de login y layout por rol  `Autenticación` `5 SP`
+#### HU-11 · Pantalla de login y layout por rol  `Autenticación` `5 SP` `🔎 En revisión`
 
 > Como usuario quiero una pantalla de inicio de sesión y un menú acorde a mi rol para usar la app.
 
@@ -182,7 +184,7 @@ Cada historia sigue el formato **Como** *rol* **quiero** *acción* **para** *ben
 - [ ] El menú lateral muestra solo las opciones del rol
 - [ ] authGuard y roleGuard protegen las rutas
 
-#### HU-12 · Pantallas de tutores y mascotas  `Pacientes` `5 SP`
+#### HU-12 · Pantallas de tutores y mascotas  `Pacientes` `5 SP` `🔎 En revisión`
 
 > Como auxiliar quiero registrar y buscar tutores y mascotas desde la interfaz.
 
@@ -190,7 +192,7 @@ Cada historia sigue el formato **Como** *rol* **quiero** *acción* **para** *ben
 - [ ] Tabla de mascotas con búsqueda
 - [ ] Formulario de alta y edición con validaciones
 - [ ] Ficha de la mascota con sus datos y su tutor
-- [ ] Se muestran mensajes de éxito y error (snackbar)
+- [ ] Se muestran mensajes de éxito y error (toast)
 
 #### HU-13 · Agendar cita (API)  `Agenda` `5 SP`
 
@@ -202,7 +204,7 @@ Cada historia sigue el formato **Como** *rol* **quiero** *acción* **para** *ben
 - [ ] No se permiten dos citas del mismo veterinario con menos de 30 minutos de diferencia (409)
 - [ ] El estado inicial es scheduled
 
-#### HU-14 · Agenda del día y cambio de estado (API)  `Agenda` `3 SP`
+#### HU-14 · Agenda del día y cambio de estado (API)  `Agenda` `3 SP` `🔎 En revisión`
 
 > Como veterinario quiero ver mis citas del día y marcarlas como atendidas.
 
@@ -210,8 +212,10 @@ Cada historia sigue el formato **Como** *rol* **quiero** *acción* **para** *ben
 - [ ] GET /api/appointments?date=2026-10-20&vet=:id filtra por día y veterinario
 - [ ] PATCH /api/appointments/:id/status acepta done o cancelled
 - [ ] Solo el vet o el dueño pueden marcar done (decisión D-02)
+- [ ] El filtro de día usa la hora de Colombia (America/Bogota), no UTC (RN-15)
+- [ ] Solo una cita programada cambia de estado; una atendida o cancelada responde 409 (D-09)
 
-#### HU-15 · Pantalla de agenda  `Agenda` `5 SP`
+#### HU-15 · Pantalla de agenda  `Agenda` `5 SP` `🔎 En revisión`
 
 > Como personal de la clínica quiero ver y gestionar la agenda desde la interfaz.
 

@@ -13,7 +13,7 @@ flowchart LR
 |:-:|---|---|---|
 | 1 | Sprint 0 · Descubrimiento y setup | Requerimientos, historias, arquitectura, Git flow, Docker, CI | — |
 | 2 | Sprint 1 · Backend core | Express por módulos, Mongoose, Better Auth, roles, zod, supertest | Sprint 0 |
-| 3 | Sprint 2 · Frontend y agenda | Angular Material, guards, interceptor, formularios reactivos | Sprint 1 |
+| 3 | Sprint 2 · Frontend y agenda | Angular + Spartan UI + Tailwind, guards, interceptor, formularios reactivos | Sprint 1 |
 | 4 | Sprint 3 · Historia clínica y calidad | Tests unitarios, de integración y e2e; OWASP; índices | Sprint 2 |
 | 5 | Sprint 4 · Producción | Docker multi-stage, Railway + Atlas, CD, métricas, logs | Sprint 3 |
 | 6 | — | **Demo final, defensa técnica, portafolio y entrevistas** | Sprint 4 |

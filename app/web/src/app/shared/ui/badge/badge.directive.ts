@@ -1,5 +1,6 @@
-import { Directive, Input, computed, signal } from '@angular/core';
+import { Directive, computed, input } from '@angular/core';
 import { cva, type VariantProps } from 'class-variance-authority';
+import type { ClassValue } from 'clsx';
 import { hlm } from '../../../core/utils/hlm';
 
 export const badgeVariants = cva(
@@ -33,25 +34,15 @@ export type BadgeVariants = VariantProps<typeof badgeVariants>;
   },
 })
 export class HlmBadgeDirective {
-  private readonly _userCls = signal<string>('');
-  private readonly _variant = signal<BadgeVariants['variant']>('default');
-
-  @Input()
-  set class(value: string | undefined | null) {
-    this._userCls.set(value ?? '');
-  }
-
-  @Input()
-  set variant(value: BadgeVariants['variant']) {
-    this._variant.set(value);
-  }
+  readonly userClass = input<ClassValue>('', { alias: 'class' });
+  readonly variant = input<BadgeVariants['variant']>('default');
 
   protected readonly _computedClass = computed(() =>
     hlm(
       badgeVariants({
-        variant: this._variant(),
+        variant: this.variant(),
       }),
-      this._userCls()
+      this.userClass()
     )
   );
 }
