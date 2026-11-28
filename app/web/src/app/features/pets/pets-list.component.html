@@ -44,7 +44,7 @@
       <app-empty-state
         illustration="undraw-hero-pets"
         [title]="search() || speciesFilter() ? 'No hay mascotas con esos filtros' : 'Todavía no hay mascotas'"
-        [description]="canCreate() ? 'Registra la primera mascota para abrir su ficha.' : 'Cuando la clínica registre tus mascotas aparecerán aquí.'"
+        [description]="search() || speciesFilter() ? 'Prueba con otro nombre o quita el filtro de especie.' : canCreate() ? 'Registra la primera mascota para abrir su ficha.' : 'Cuando la clínica registre tus mascotas aparecerán aquí.'"
       >
         @if (canCreate() && !search() && !speciesFilter()) {
           <button hlmBtn variant="outline" type="button" (click)="formOpen.set(true)">Registrar mascota</button>

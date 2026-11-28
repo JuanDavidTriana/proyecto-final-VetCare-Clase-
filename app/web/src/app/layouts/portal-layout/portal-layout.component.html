@@ -51,7 +51,7 @@
       <div class="flex items-center gap-3 ml-auto min-w-0">
         <span class="text-sm font-semibold text-slate-900 truncate">{{ auth.user()?.name }}</span>
         <span hlmBadge variant="subtle">{{ roleLabel() }}</span>
-        <button hlmBtn variant="ghost" size="sm" type="button" (click)="signOut()">
+        <button hlmBtn variant="ghost" size="sm" type="button" aria-label="Cerrar sesión" (click)="signOut()">
           <ng-icon name="lucideLogOut" class="text-base" />
           <span class="hidden sm:inline">Cerrar sesión</span>
         </button>

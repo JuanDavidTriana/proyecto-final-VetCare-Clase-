@@ -294,6 +294,18 @@ Avance del proyecto: 58 % · Pendiente: 41 SP
 
 > **Corrección encontrada al preparar el despliegue:** detrás de un proxy (nginx o DigitalOcean) el límite de 20 intentos de login usaba la IP del proxy, así que era **compartido por todos los usuarios**. Una clase entera iniciando sesión a la vez se habría bloqueado. Ahora se usa la IP real del cliente.
 
+| 2026-11-27 | — | **CI de la API en GitHub:** 289 pasan, 2 se saltan por diseño y 1 falla a propósito (`ejemplo-prueba-fallida`). Incluye la matriz de permisos, la fuga de contraseñas, la carga de datos y los casos nuevos de citas | HU-20 | — | — | — | G3 (API) cumplida, salvo el ejemplo | ✅ |
+| 2026-11-27 | — | **Despliegue en https://hiddecode.com** (Docker Compose + Caddy en el servidor) y **prueba de humo manual en el navegador** como dueño: inicio, tutores (validación, alta con contraseña temporal, edición), mascotas (alta, edición, búsqueda por tutor, filtro, estado vacío), agenda (cambio de día), personal (validación), vista móvil con drawer, cabeceras de seguridad, 401/400/404, cierre de sesión y redirección con `returnUrl`. Suite automática en `pruebas-humo/` (pytest, 38 pruebas) | HU-11, 12, 15, 26 | — | Sin PR | Opus | Ver abajo los defectos encontrados y corregidos | ⏳ Falta probar la agenda con un veterinario y el rol tutor |
+
+> **Defectos encontrados en la prueba de humo (27 nov) y corregidos en el código:**
+> 1. Tras editar una mascota, la ficha mostraba «Sin tutor asociado»: `PATCH` y `POST /api/pets` no devolvían `tutor`. Ahora devuelven la misma forma que `GET`, con un test de regresión en `pets.test.js`; la ficha además conserva el tutor.
+> 2. En móvil, el botón «Cerrar sesión» quedaba sin nombre accesible (RD-04). Se agregó `aria-label`.
+> 3. Falta de un id obligatorio respondía «Invalid input: expected string…» en inglés. Ahora dice «Este campo es obligatorio».
+> 4. El estado vacío de mascotas con filtros decía «Registra la primera mascota». Ahora sugiere cambiar los filtros.
+> 5. Sin veterinarios activos, el diálogo de cita no explicaba por qué el selector estaba vacío. Ahora lo indica.
+>
+> **Pendiente de la prueba de humo:** no hay veterinarios en producción, así que no se pudo agendar, atender ni cancelar una cita, ni probar los roles veterinario, auxiliar y tutor. Quedaron datos de prueba: tutor «Tutor Prueba Humo» (`prueba.humo.20261127@example.com`) y mascota «Luna Prueba Humo».
+
 > **Cómo se verificó lo del 27 nov (y qué falta).** En un entorno aislado: `npm run lint` de la API y de la web, `npm run check:design`, `ng build` de producción sin advertencias, 26 tests de Vitest y los tests de la API que no usan base de datos (32). Además, una prueba de humo con Chrome contra una API simulada: 20 comprobaciones (login y `returnUrl`, menú por rol, tutor con contraseña temporal, mascota, cita en hora de Colombia con el navegador en otra zona, 409 en el campo de hora, atender solo vet/dueño, tutor en solo lectura, drawer a 375 px, sin valores técnicos visibles). **No se pudieron correr** los tests de la API que usan `mongodb-memory-server` (la descarga del binario de MongoDB estaba bloqueada), entre ellos `permissions.matrix.test.js`, `no-password-leak.test.js` y los casos nuevos de `appointments.test.js`: hay que correr `npm test` en `app/api` antes de abrir el PR. Tampoco se hizo la revisión G6 con Opus en sesión nueva ni la prueba manual con el stack de Docker.
 >
 > **Modelos.** El plan asigna la implementación a Sonnet; en esta entrega Opus hizo diseño, código y documentación en la misma sesión. Por eso la revisión G6 debe hacerla `vetcare-revisor` en una sesión nueva, sin haber visto la implementación.

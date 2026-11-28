@@ -1,6 +1,8 @@
 import {z} from 'zod';
 
-export const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/, 'Debe ser un ObjectId válido');
+export const objectId = z
+  .string({ error: (issue) => (issue.input === undefined ? 'Este campo es obligatorio' : 'Debe ser un ObjectId válido') })
+  .regex(/^[0-9a-fA-F]{24}$/, 'Debe ser un ObjectId válido');
 export const email = z.email('Debe ser un correo electrónico válido');
 export const password = z
   .string()

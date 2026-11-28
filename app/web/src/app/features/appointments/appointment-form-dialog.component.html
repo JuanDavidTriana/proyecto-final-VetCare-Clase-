@@ -24,7 +24,8 @@
     }
 
     <div class="grid sm:grid-cols-2 gap-4">
-      <app-form-field label="Veterinario" for="appt-vet" [error]="error('vet')">
+      <app-form-field label="Veterinario" for="appt-vet" [error]="error('vet')"
+        [hint]="vets().length ? '' : 'No hay veterinarios activos. El dueño los agrega en Personal.'">
         <select hlmInput id="appt-vet" formControlName="vet" [error]="!!error('vet')">
           <option value="">Elige un veterinario</option>
           @for (vet of vets(); track vet.id) {

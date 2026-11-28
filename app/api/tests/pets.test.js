@@ -369,6 +369,8 @@ describe('PATCH /api/pets/:id', () => {
 
       expect(res.status).toBe(200);
       expect(res.body.pet).toMatchObject({ name: 'Toby', weightKg: 15 });
+      // Regresión (prueba de humo 27 nov): la respuesta conserva el tutor, igual que GET (HU-09).
+      expect(res.body.pet.tutor?.id).toBe(res.body.pet.owner);
       const saved = await Pet.findById(pet.id);
       expect(saved.weightKg).toBe(15);
       expect(saved.name).toBe('Toby');
