@@ -78,14 +78,18 @@ export async function getPet(id, user) {
 // Solo el personal llega aquí (lo exige el router). El tutor es obligatorio y debe ser un cliente activo (RN-17).
 export async function createPet(data) {
   await assertValidOwner(data.owner);
-  return Pet.create(data);
+  const pet = await Pet.create(data);
+  // Misma forma que GET: incluye `tutor` (HU-09). Antes la ficha perdía el tutor después de guardar.
+  const [withTutor] = await attachTutors([pet]);
+  return withTutor;
 }
 
 export async function updatePet(id, data, user) {
   const pet = await findAccessible(id, user);
   pet.set(data);
   await pet.save();
-  return pet;
+  const [withTutor] = await attachTutors([pet]);
+  return withTutor;
 }
 
 export async function deletePet(id, user) {

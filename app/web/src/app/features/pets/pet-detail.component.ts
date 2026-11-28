@@ -115,7 +115,8 @@ export class PetDetailComponent {
 
   protected onEdited(pet: Pet): void {
     this.editOpen.set(false);
-    this.pet.set(pet);
+    // Editar no cambia el tutor: si la respuesta no lo trae, se conserva el que ya se mostraba.
+    this.pet.update((current) => ({ ...pet, tutor: pet.tutor ?? current?.tutor ?? null }));
   }
 
   protected onScheduled(): void {

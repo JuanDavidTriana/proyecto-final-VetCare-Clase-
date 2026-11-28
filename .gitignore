@@ -26,3 +26,8 @@ Thumbs.db
 # Tests e2e
 playwright-report/
 test-results/
+
+# Python (pruebas de humo)
+__pycache__/
+.pytest_cache/
+.venv/
