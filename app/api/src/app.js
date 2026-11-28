@@ -26,7 +26,7 @@ app.get("/health", (req, res) => {
         status: "ok",
         service: "VetCare API",
         db: dbStatus(),
-        uptime: Math.round(process.uptime()) + "ms",
+        uptimeSeconds: Math.round(process.uptime()),
     });
 });
 

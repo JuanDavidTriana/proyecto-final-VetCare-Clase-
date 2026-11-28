@@ -18,13 +18,13 @@ flowchart LR
 
 | Capa | Tecnología | Por qué |
 |---|---|---|
-| Frontend | Angular (standalone, signals) + Angular Material | Framework del programa y componentes accesibles |
+| Frontend | Angular 22 (standalone, signals) + Spartan UI (`@spartan-ng/brain` y directivas `hlm*`) + Tailwind CSS 4 | Framework del programa; componentes propios con las reglas de [`AGENTS.md`](../app/web/AGENTS.md) |
 | Backend | Node.js 22 + Express 5 | API REST con manejo de errores async |
 | Base de datos | MongoDB 7 + Mongoose | Ver [ADR-0001](./adr/0001-mongodb.md) |
-| Autenticación | Better Auth + sesiones en cookies httpOnly + bcrypt | Ver [ADR-0002](./adr/0002-better-auth.md) |
+| Autenticación | Better Auth + sesiones en cookies httpOnly + Argon2id (verifica bcrypt heredado) | Ver [ADR-0002](./adr/0002-better-auth.md) y [ADR-0004](./adr/0004-argon2id.md) |
 | Validación | Zod | Esquemas declarativos para las rutas de dominio |
 | Tests API | Jest + supertest + mongodb-memory-server | Pruebas de integración |
-| Tests web | Vitest + Playwright | Pruebas unitarias y e2e |
+| Tests web | Vitest (unitarios) · Playwright (e2e, Sprint 3) | Pruebas unitarias y e2e |
 | Contenedores | Docker + docker-compose | Entornos reproducibles |
 | CI/CD | GitHub Actions | Integrado con el repositorio |
 | Despliegue | Railway + MongoDB Atlas | Despliegue desde GitHub |
@@ -34,16 +34,17 @@ flowchart LR
 
 ```text
 app/api/src/
-├── config/          # env.js, db.js y configuración de Better Auth
-├── middlewares/     # authenticate, authorize, validate, errorHandler
-├── utils/           # AppError, roles y validación compartida
+├── config/          # env.js, db.js y auth.js (Better Auth, hash Argon2id)
+├── middlewares/     # auth (authenticate, authorize), validate, error, rateLimit
+├── utils/           # AppError, roles, validation (zod), password, dates (día en hora de Colombia)
 ├── modules/
-│   ├── users/       # perfiles de personal + modelo User
-│   ├── clients/     # tutores (usuarios con rol client)
-│   └── pets/        # pacientes
-│   ├── appointments/ # citas (planificado)
-│   ├── records/      # historias clínicas (planificado)
-│   └── vaccinations/ # vacunas (planificado)
+│   ├── users/          # personal (dueño, veterinarios, auxiliares) y /users/vets
+│   ├── clients/        # tutores (usuarios con rol client)
+│   ├── pets/           # pacientes
+│   ├── appointments/   # citas (agenda)
+│   ├── records/        # historias clínicas (Sprint 3)
+│   └── vaccinations/   # vacunas (Sprint 3)
+├── seed.js · migrate-auth.js
 ├── app.js           # app de Express testeable
 └── server.js        # conexión a la base de datos y listen
 ```
@@ -81,12 +82,21 @@ sequenceDiagram
 
 ## Arquitectura del frontend
 
-El frontend previsto se divide en `core/` (autenticación, interceptores, guards), `shared/`, `layout/` y `features/` (dashboard, mascotas, citas, historias clínicas y portal) con lazy loading.
+```text
+app/web/src/app/
+├── core/        # auth (AuthService, guards), http (interceptores), api (un servicio por recurso),
+│                # i18n/labels.ts, permissions (generado desde docs/permisos.json), models, ui, utils
+├── shared/      # ui/ (directivas hlm*) y components/ (diálogos, estados, paginación, toasts)
+├── layouts/     # public-layout (landing, login, registro) y portal-layout (sidebar por rol)
+└── features/    # home, auth, dashboard, pets, clients, appointments, staff (lazy loading)
+```
 
-- Componentes standalone y signals para el estado.
-- Lazy loading por feature.
-- El cliente debe enviar cookies con `withCredentials` o `credentials: "include"`.
-- Los guards del frontend mejoran la navegación; el backend sigue siendo quien autoriza las operaciones.
+- Componentes standalone, `OnPush`, `inject()` y signals; control flow nuevo (`@if`, `@for`). Lo exige `angular-eslint` (RD-12).
+- **Mismo origen:** el navegador solo habla con la web. En Docker, nginx reenvía `/api/*` y `/health` a la API; en desarrollo lo hace `proxy.conf.json` de `ng serve`. Por eso la cookie usa `SameSite=Lax` (`COOKIE_SAME_SITE`).
+- `credentialsInterceptor` agrega `withCredentials` y `authErrorInterceptor` lleva a `/login?returnUrl=…` ante un 401. La sesión se carga con `provideAppInitializer` antes de la primera navegación.
+- `authGuard`, `guestGuard` y `roleGuard(...)` mejoran la navegación; el backend sigue siendo quien autoriza las operaciones.
+- El menú y los botones por rol leen `core/permissions/permissions.generated.ts`, que se genera desde `docs/permisos.json` (RD-09). `npm run check:design` falla si no están sincronizados.
+- Fechas en locale `es-CO` y en hora de Colombia (`DATE_PIPE_DEFAULT_OPTIONS`, `core/utils/dates.ts`), sin importar la zona del navegador.
 
 ## Entornos
 
@@ -94,12 +104,15 @@ El frontend previsto se divide en `core/` (autenticación, interceptores, guards
 |---|---|---|
 | Local | Mongo en Docker (`docker compose up -d` dentro de `app/`) | `npm run dev` en `app/api/` |
 | Test / CI | mongodb-memory-server | `npm test` |
-| Producción | MongoDB Atlas | Configurar `MONGO_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` y `CORS_ORIGIN` |
+| Prueba en DigitalOcean | MongoDB Atlas o administrado de DO | App Platform con `.do/app.yaml` ([guía 11](./11-despliegue-digitalocean.md), [ADR-0005](./adr/0005-digitalocean-app-platform.md)) |
+| Producción | MongoDB Atlas | Configurar `MONGO_URI`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `CORS_ORIGIN` y, solo si web y API van en dominios distintos, `COOKIE_SAME_SITE=none` |
 
 ## Decisiones de arquitectura (ADR)
 
 - [ADR-0001 · MongoDB como base de datos](./adr/0001-mongodb.md)
 - [ADR-0002 · Autenticación con Better Auth](./adr/0002-better-auth.md)
 - [ADR-0003 · Monorepo](./adr/0003-monorepo.md)
+- [ADR-0004 · Contraseñas con Argon2id](./adr/0004-argon2id.md)
+- [ADR-0005 · DigitalOcean App Platform para el despliegue](./adr/0005-digitalocean-app-platform.md)
 
 > Cuando el equipo tome una decisión técnica importante, agrega un ADR nuevo copiando [`adr/plantilla.md`](./adr/plantilla.md).

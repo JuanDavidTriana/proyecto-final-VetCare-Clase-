@@ -6,7 +6,7 @@ const document = z.string().trim().min(5, 'Documento inválido').max(20, 'Docume
 export const createClientSchema = z.object({
   name,
   email,
-  password,
+  password: password.optional(),
   phone: phone.optional(),
   document: document.optional(),
 });

@@ -119,7 +119,7 @@ import { HlmBadgeDirective } from '../../ui/badge/badge.directive';
         <!-- Action Buttons (Spartan UI hlmBtn) -->
         <div class="hidden sm:flex items-center gap-3">
           <a
-            href="#portal-tutores"
+            routerLink="/portal"
             hlmBtn
             variant="outline"
             size="sm"
@@ -185,7 +185,7 @@ import { HlmBadgeDirective } from '../../ui/badge/badge.directive';
           <div class="pt-4 flex flex-col gap-2">
             <a
               (click)="closeMobileMenu()"
-              href="#portal-tutores"
+              routerLink="/portal"
               hlmBtn
               variant="outline"
               class="w-full justify-center"
@@ -210,7 +210,7 @@ import { HlmBadgeDirective } from '../../ui/badge/badge.directive';
   `,
 })
 export class NavbarComponent {
-  mobileMenuOpen = signal<boolean>(false);
+  readonly mobileMenuOpen = signal<boolean>(false);
 
   toggleMobileMenu(): void {
     this.mobileMenuOpen.update((v) => !v);

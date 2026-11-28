@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { objectId } from '../../utils/validation.js';
-import { STATUS } from './appointments.model.js';
+import { STATUS } from './appointment.model.js';
 
 export const appointmentStatusSchema = z.enum(STATUS, {
   errorMap: () => ({ message: `El estado debe ser uno de: ${STATUS.join(', ')}` }),
@@ -35,10 +35,9 @@ export const updateAppointmentSchema = z
   .partial()
   .refine((data) => Object.keys(data).length > 0, 'Debes enviar al menos un campo a modificar');
 
+// HU-14: el cambio de estado solo acepta 'done' o 'cancelled' (D-09).
 export const updateStatusSchema = z.object({
-  status: z.enum(['scheduled', 'done', 'cancelled'], {
-    errorMap: () => ({ message: 'El estado debe ser scheduled, done o cancelled' }),
-  }),
+  status: z.enum(['done', 'cancelled'], { error: 'El estado debe ser done o cancelled' }),
 });
 
 export const idParamsSchema = z.object({

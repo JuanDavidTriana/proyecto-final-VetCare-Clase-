@@ -12,7 +12,7 @@ export async function get(req, res) {
 }
 
 export async function create(req, res) {
-  const pet = await petService.createPet(req.body, req.user);
+  const pet = await petService.createPet(req.body);
   res.status(201).json({ pet });
 }
 

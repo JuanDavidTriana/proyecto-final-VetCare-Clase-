@@ -1,5 +1,4 @@
 import { Component, signal, inject, OnInit } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { NgIconComponent, provideIcons } from '@ng-icons/core';
 import {
@@ -25,17 +24,10 @@ import {
   HlmCardHeaderDirective,
   HlmCardTitleDirective,
   HlmCardDescriptionDirective,
-  HlmCardContentDirective,
   HlmCardFooterDirective,
 } from '../../shared/ui/card/card.directive';
 import { HlmBadgeDirective } from '../../shared/ui/badge/badge.directive';
-
-interface HealthResponse {
-  status: string;
-  service: string;
-  db: string;
-  uptime: string;
-}
+import { HealthApi, type HealthResponse } from '../../core/api/health.api';
 
 @Component({
   selector: 'app-home',
@@ -73,12 +65,12 @@ interface HealthResponse {
   templateUrl: './home.component.html',
 })
 export class HomeComponent implements OnInit {
-  private readonly http = inject(HttpClient);
+  private readonly healthApi = inject(HealthApi);
 
   // Live API Connection state to validate backend
-  apiStatus = signal<'checking' | 'connected' | 'disconnected'>('checking');
-  apiDetails = signal<HealthResponse | null>(null);
-  apiEndpoint = 'http://localhost:3000/health';
+  readonly apiStatus = signal<'checking' | 'connected' | 'disconnected'>('checking');
+  readonly apiDetails = signal<HealthResponse | null>(null);
+  apiEndpoint = this.healthApi.endpoint;
 
   // Booking quick demo form state
   bookingForm = {
@@ -88,7 +80,7 @@ export class HomeComponent implements OnInit {
     reason: 'Consulta general y chequeo',
     preferredDate: '',
   };
-  bookingSubmitted = signal<boolean>(false);
+  readonly bookingSubmitted = signal<boolean>(false);
 
   ngOnInit(): void {
     this.checkApiStatus();
@@ -96,7 +88,7 @@ export class HomeComponent implements OnInit {
 
   checkApiStatus(): void {
     this.apiStatus.set('checking');
-    this.http.get<HealthResponse>(this.apiEndpoint).subscribe({
+    this.healthApi.get().subscribe({
       next: (res) => {
         this.apiDetails.set(res);
         this.apiStatus.set('connected');

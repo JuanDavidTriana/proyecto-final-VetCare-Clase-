@@ -1,0 +1,116 @@
+<div class="space-y-6">
+  <a routerLink="/portal/mascotas" hlmBtn variant="ghost" size="sm" class="-ml-2">
+    <ng-icon name="lucideArrowLeft" class="text-base" />
+    {{ backLabel() }}
+  </a>
+
+  @if (loading()) {
+    <span hlmSkeleton class="h-8 w-48"></span>
+    <div class="grid lg:grid-cols-3 gap-6">
+      <span hlmSkeleton class="h-48 lg:col-span-2"></span>
+      <span hlmSkeleton class="h-48"></span>
+    </div>
+  } @else if (error()) {
+    <app-error-state [message]="error()!" (retry)="load()" />
+  } @else if (pet(); as p) {
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ p.name }}</h1>
+        <p class="text-sm text-slate-600">{{ speciesText(p) }} · {{ sexText(p) }}{{ p.breed ? ' · ' + p.breed : '' }}</p>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        @if (canSchedule()) {
+          <button hlmBtn type="button" (click)="scheduleOpen.set(true)">
+            <ng-icon name="lucideCalendar" class="text-lg" />
+            Agendar cita
+          </button>
+        }
+        @if (canEdit()) {
+          <button hlmBtn variant="outline" type="button" (click)="editOpen.set(true)">
+            <ng-icon name="lucidePencil" class="text-lg" />
+            Editar
+          </button>
+        }
+        @if (canDelete()) {
+          <button hlmBtn variant="destructive" type="button" (click)="deleteOpen.set(true)">
+            <ng-icon name="lucideTrash2" class="text-lg" />
+            Eliminar
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="grid lg:grid-cols-3 gap-6">
+      <section hlmCard class="lg:col-span-2">
+        <div hlmCardHeader><h2 hlmCardTitle>Datos</h2></div>
+        <div hlmCardContent>
+          <dl class="grid sm:grid-cols-2 gap-4 text-sm">
+            <div><dt class="text-xs text-slate-500">Fecha de nacimiento</dt><dd class="text-slate-900">{{ p.birthDate ? (p.birthDate | date: 'd MMM y' : 'UTC') : '—' }}</dd></div>
+            <div><dt class="text-xs text-slate-500">Peso</dt><dd class="text-slate-900">{{ p.weightKg !== null && p.weightKg !== undefined ? p.weightKg + ' kg' : '—' }}</dd></div>
+            <div class="sm:col-span-2"><dt class="text-xs text-slate-500">Notas</dt><dd class="text-slate-900 whitespace-pre-line">{{ p.notes || '—' }}</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section hlmCard>
+        <div hlmCardHeader><h2 hlmCardTitle>Tutor</h2></div>
+        <div hlmCardContent class="space-y-2 text-sm">
+          @if (p.tutor; as tutor) {
+            @if (auth.isStaff()) {
+              <a [routerLink]="['/portal/tutores', tutor.id]" class="font-semibold text-emerald-700 hover:underline">{{ tutor.name }}</a>
+            } @else {
+              <p class="font-semibold text-slate-900">{{ tutor.name }}</p>
+            }
+            <p class="flex items-center gap-2 text-slate-600">
+              <ng-icon name="lucidePhone" class="text-base text-emerald-600" />
+              {{ tutor.phone ?? 'Sin teléfono' }}
+            </p>
+          } @else {
+            <p class="text-slate-500">Sin tutor asociado.</p>
+          }
+        </div>
+      </section>
+    </div>
+
+    <section hlmCard>
+      <div hlmCardHeader><h2 hlmCardTitle>Próximas citas</h2></div>
+      <div hlmCardContent>
+        @if (upcoming().length === 0) {
+          <p class="text-sm text-slate-500">No tiene citas programadas.</p>
+        } @else {
+          <ul class="divide-y divide-slate-100">
+            @for (a of upcoming(); track a.id) {
+              <li class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <p class="text-sm font-semibold text-slate-900">{{ a.date | date: "EEEE d 'de' MMMM, h:mm a" }}</p>
+                  <p class="text-xs text-slate-500">{{ a.reason }} · {{ a.vet?.name ?? 'Sin veterinario' }}</p>
+                </div>
+                <app-status-badge [status]="a.status" />
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </section>
+
+    <section hlmCard>
+      <div hlmCardHeader><h2 hlmCardTitle>Historia clínica</h2></div>
+      <div hlmCardContent>
+        <p class="text-sm text-slate-500">Próximamente: consultas y vacunas (Sprint 3).</p>
+      </div>
+    </section>
+
+    @if (canEdit()) {
+      <app-pet-form-dialog [open]="editOpen()" [pet]="p" (closed)="editOpen.set(false)" (saved)="onEdited($event)" />
+    }
+    @if (canSchedule()) {
+      <app-appointment-form-dialog [open]="scheduleOpen()" [presetPet]="{ id: p.id, name: p.name }"
+        (closed)="scheduleOpen.set(false)" (saved)="onScheduled()" />
+    }
+    @if (canDelete()) {
+      <app-confirm-dialog [open]="deleteOpen()" [title]="'¿Eliminar a ' + p.name + '?'"
+        message="Se borrará la ficha de la mascota. Esta acción no se puede deshacer." confirmLabel="Eliminar mascota"
+        [busy]="deleting()" (cancelled)="deleteOpen.set(false)" (confirmed)="confirmDelete()" />
+    }
+  }
+</div>

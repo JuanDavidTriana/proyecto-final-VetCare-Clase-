@@ -1,5 +1,6 @@
 import argon2 from 'argon2';
 import bcrypt from 'bcryptjs';
+import { clientIpHeader } from '../utils/client-ip.js';
 import { betterAuth } from 'better-auth';
 import { mongodbAdapter } from '@better-auth/mongo-adapter';
 import mongoose from 'mongoose';
@@ -85,10 +86,12 @@ export function getAuth() {
       },
       advanced: {
         database: { generateId: false },
+        // Misma cabecera que el rate limit de Express (CLIENT_IP_HEADER): nginx o DigitalOcean.
+        ipAddress: { ipAddressHeaders: [clientIpHeader()] },
         defaultCookieAttributes: {
           httpOnly: true,
-          sameSite: env.nodeEnv === 'production' ? 'none' : 'lax',
-          secure: env.nodeEnv === 'production',
+          sameSite: env.cookieSameSite,
+          secure: env.cookieSecure,
         },
       },
       databaseHooks: {

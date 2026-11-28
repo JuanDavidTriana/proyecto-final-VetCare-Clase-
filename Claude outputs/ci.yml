@@ -39,11 +39,12 @@ jobs:
         run: npm run lint
 
       # Los tests usan mongodb-memory-server: no necesitan MongoDB ni secretos.
+      # Incluye permissions.matrix.test.js (RN-02, RN-07, lee docs/permisos.json) y no-password-leak.test.js (RN-16).
       - name: Tests (unitarios e integración)
         run: npm test
 
   web:
-    name: Web · build y tests
+    name: Web · lint, diseño, build y tests
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -61,6 +62,14 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
+      # G1 · RD-12: convenciones de Angular (@angular-eslint) y accesibilidad de plantillas.
+      - name: Lint
+        run: npm run lint
+
+      # G4 · RD-01, 02, 04, 08, 09, 13 y 14: reglas de diseño de AGENTS.md y permisos sincronizados con docs/permisos.json.
+      - name: Reglas de diseño
+        run: npm run check:design
+
       # RD-16: el build falla si hay errores o advertencias (presupuesto incluido).
       # Angular termina con exit 0 ante advertencias de presupuesto, por eso se revisa la salida.
       - name: Build de producción (RD-16)
@@ -74,6 +83,3 @@ jobs:
 
       - name: Tests unitarios
         run: npx ng test --watch=false
-
-      # Pendiente: lint de Angular con @angular-eslint (puerta G1 y RD-12).
-      # Tarea 2.12 de docs/10-plan-trabajo.md. El proyecto web todavía no tiene script "lint".

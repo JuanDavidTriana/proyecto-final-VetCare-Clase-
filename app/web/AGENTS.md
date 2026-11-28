@@ -86,9 +86,10 @@ Palabra destacada dentro de un título: `text-emerald-600` (en la landing ademá
    - `standalone: true`, selector de atributo `[hlmX]`.
    - `host: { '[class]': '_computedClass()' }`.
    - Variantes con `cva(...)` y el tipo `VariantProps`.
-   - El `@Input() class` del usuario se mezcla con `hlm(...)` (`clsx` + `tailwind-merge`), así el consumidor puede sobrescribir clases.
-   - Estado interno con `signal` / `computed`.
+   - Las entradas son signal inputs: `readonly userClass = input<ClassValue>('', { alias: 'class' })` y una `input()` por variante (`variant`, `size`). La clase del usuario se mezcla con `hlm(...)` (`clsx` + `tailwind-merge`), así el consumidor puede sobrescribir clases.
+   - Estado derivado con `computed`. (Antes se usaba `@Input() set class(...)`; se cambió en el Sprint 2 para cumplir §11 y el lint de `angular-eslint`.)
 3. Para comportamiento accesible (dialog, popover, select con teclado, tooltip) usar las primitivas de **`@spartan-ng/brain`** y estilizarlas con un `hlm*`. No reinventar el foco ni el manejo de Escape.
+   - Excepción actual: los diálogos usan el elemento nativo `<dialog>` con `showModal()` (`shared/components/dialog`), que ya maneja foco, Escape y fondo inerte. Las primitivas de brain para diálogo requieren `@angular/cdk`, que el proyecto no tiene instalado.
 
 ### Catálogo actual (usar tal cual)
 | Directiva | Variantes | Uso |
@@ -96,6 +97,12 @@ Palabra destacada dentro de un título: `text-emerald-600` (en la landing ademá
 | `hlmBtn` | `default` · `secondary` · `outline` · `ghost` · `link` · `destructive`; tamaños `sm` · `default` · `lg` · `icon` | Toda acción clickeable |
 | `hlmCard` + `Header` / `Title` / `Description` / `Content` / `Footer` | — | Contenedores de información |
 | `hlmBadge` | `default` · `secondary` · `outline` · `subtle` | Estados, roles, eyebrows |
+| `hlmInput` | `[error]` | Inputs, selects y textareas |
+| `hlmLabel` | — | Etiqueta de campo (siempre con `for`) |
+| `hlmSkeleton` | — | Estado de carga |
+| `hlmTableContainer` · `hlmTable` · `hlmTh` · `hlmTd` | — | Tablas con scroll horizontal en móvil |
+
+Componentes compuestos en `shared/components/`: `app-dialog`, `app-confirm-dialog`, `app-form-field`, `app-empty-state`, `app-error-state`, `app-status-badge`, `app-pagination`, `app-toast-outlet`.
 
 ### Jerarquía de botones
 - **Una sola** acción `default` (verde sólido) por vista o diálogo: la acción principal.

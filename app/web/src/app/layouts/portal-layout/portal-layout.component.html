@@ -1,0 +1,67 @@
+<div class="min-h-screen bg-slate-50/50 text-slate-900 antialiased lg:flex">
+  <!-- Fondo del drawer en móvil -->
+  @if (drawerOpen()) {
+    <div class="fixed inset-0 z-30 bg-slate-900/30 lg:hidden" aria-hidden="true" (click)="drawerOpen.set(false)"></div>
+  }
+
+  <aside
+    id="portal-sidebar"
+    [class]="
+      'fixed inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 flex flex-col transition-transform lg:static lg:translate-x-0 ' +
+      (drawerOpen() ? 'translate-x-0' : '-translate-x-full')
+    "
+  >
+    <div class="h-16 px-5 flex items-center justify-between border-b border-slate-200">
+      <a routerLink="/" class="text-xl font-black tracking-tight text-slate-900">Vet<span class="text-emerald-600">Care</span></a>
+      <button hlmBtn variant="ghost" size="icon" type="button" class="lg:hidden" aria-label="Cerrar menú" (click)="drawerOpen.set(false)">
+        <ng-icon name="lucideX" class="text-lg" />
+      </button>
+    </div>
+    <nav class="flex-1 p-3 space-y-1" aria-label="Menú del portal">
+      @for (item of menu(); track item.path) {
+        <a
+          [routerLink]="item.path"
+          routerLinkActive="bg-emerald-50 text-emerald-700 font-semibold"
+          [routerLinkActiveOptions]="{ exact: item.path === '/portal' }"
+          class="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-slate-600 hover:bg-emerald-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+          (click)="drawerOpen.set(false)"
+        >
+          <ng-icon [name]="item.icon" class="text-lg" />
+          {{ item.label }}
+        </a>
+      }
+    </nav>
+  </aside>
+
+  <div class="flex-1 min-w-0 flex flex-col">
+    <header class="h-16 bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3">
+      <button
+        hlmBtn
+        variant="ghost"
+        size="icon"
+        type="button"
+        class="lg:hidden"
+        aria-label="Abrir menú"
+        aria-controls="portal-sidebar"
+        [attr.aria-expanded]="drawerOpen()"
+        (click)="drawerOpen.set(true)"
+      >
+        <ng-icon name="lucideMenu" class="text-xl" />
+      </button>
+      <div class="flex items-center gap-3 ml-auto min-w-0">
+        <span class="text-sm font-semibold text-slate-900 truncate">{{ auth.user()?.name }}</span>
+        <span hlmBadge variant="subtle">{{ roleLabel() }}</span>
+        <button hlmBtn variant="ghost" size="sm" type="button" (click)="signOut()">
+          <ng-icon name="lucideLogOut" class="text-base" />
+          <span class="hidden sm:inline">Cerrar sesión</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 p-4 sm:p-6 lg:p-8">
+      <router-outlet />
+    </main>
+  </div>
+
+  <app-toast-outlet />
+</div>

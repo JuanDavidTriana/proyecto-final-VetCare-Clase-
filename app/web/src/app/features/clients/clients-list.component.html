@@ -1,0 +1,80 @@
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">Tutores</h1>
+      <p class="text-sm text-slate-600">Busca por nombre, correo, documento o teléfono.</p>
+    </div>
+    <button hlmBtn type="button" (click)="formOpen.set(true)">
+      <ng-icon name="lucideUserPlus" class="text-lg" />
+      Registrar tutor
+    </button>
+  </div>
+
+  <div class="grid sm:grid-cols-3 gap-4">
+    <div class="sm:col-span-2">
+      <label hlmLabel for="clients-search">Buscar</label>
+      <input hlmInput id="clients-search" type="search" autocomplete="off" #searchBox (input)="onSearch(searchBox.value)" />
+    </div>
+    <div>
+      <label hlmLabel for="clients-active">Estado</label>
+      <select hlmInput id="clients-active" #activeBox (change)="onActive(activeBox.value)">
+        <option value="">Todos</option>
+        <option value="true">{{ activeLabels.true }}</option>
+        <option value="false">{{ activeLabels.false }}</option>
+      </select>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="space-y-3">
+      @for (row of [1, 2, 3, 4]; track row) {
+        <span hlmSkeleton class="h-12 w-full"></span>
+      }
+    </div>
+  } @else if (error()) {
+    <app-error-state [message]="error()!" (retry)="load()" />
+  } @else if (data(); as page) {
+    @if (page.items.length === 0) {
+      <app-empty-state illustration="undraw-tutor-portal"
+        [title]="search() || active() ? 'No hay tutores con esos filtros' : 'Todavía no hay tutores'"
+        description="Registra al tutor para asociarle sus mascotas." />
+    } @else {
+      <div hlmTableContainer>
+        <table hlmTable>
+          <caption class="sr-only">Tutores</caption>
+          <thead>
+            <tr>
+              <th hlmTh scope="col">Nombre</th>
+              <th hlmTh scope="col">Correo</th>
+              <th hlmTh scope="col">Teléfono</th>
+              <th hlmTh scope="col">Documento</th>
+              <th hlmTh scope="col">Estado</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (client of page.items; track client.id) {
+              <tr class="hover:bg-emerald-50/40">
+                <td hlmTd>
+                  <a [routerLink]="['/portal/tutores', client.id]" class="font-semibold text-emerald-700 hover:underline">{{ client.name }}</a>
+                </td>
+                <td hlmTd>{{ client.email }}</td>
+                <td hlmTd class="whitespace-nowrap">{{ client.phone || '—' }}</td>
+                <td hlmTd>{{ client.document || '—' }}</td>
+                <td hlmTd>
+                  <span [class]="client.active
+                    ? 'inline-flex rounded-full border px-3 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'inline-flex rounded-full border px-3 py-1 text-xs font-semibold bg-slate-100 text-slate-600 border-slate-200'">
+                    {{ client.active ? activeLabels.true : activeLabels.false }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pagination [page]="page.page" [pages]="page.pages" [total]="page.total" (pageChange)="goTo($event)" />
+    }
+  }
+</div>
+
+<app-client-form-dialog [open]="formOpen()" (closed)="formOpen.set(false)" (saved)="onSaved($event)" />

@@ -1,0 +1,172 @@
+# App spec de VetCare para DigitalOcean App Platform (despliegue de PRUEBA con datos de demostración).
+# Guía paso a paso: docs/11-despliegue-digitalocean.md
+#
+# Un solo dominio con HTTPS:
+#   /        → web  (sitio estático Angular, gratis en App Platform)
+#   /api/*   → api  (Node + Express desde app/api/Dockerfile)
+#   /health  → api
+# Así la cookie de sesión es del mismo origen, igual que con nginx en local (plan 09).
+#
+# Antes de crear la app, ten lista la base de datos (opción A o B de la guía) y reemplaza
+# los valores marcados con CAMBIAR. Los SECRET se escriben una vez y DigitalOcean los cifra.
+name: vetcare-test
+region: nyc
+
+alerts:
+  - rule: DEPLOYMENT_FAILED
+  - rule: DOMAIN_FAILED
+
+ingress:
+  rules:
+    - match:
+        path:
+          prefix: /api
+      component:
+        name: api
+        preserve_path_prefix: true
+    - match:
+        path:
+          prefix: /health
+      component:
+        name: api
+        preserve_path_prefix: true
+    - match:
+        path:
+          prefix: /
+      component:
+        name: web
+
+static_sites:
+  - name: web
+    github:
+      repo: JuanDavidTriana/proyecto-final-VetCare-Clase-
+      branch: develop            # CAMBIAR a main cuando sea el despliegue de producción
+      deploy_on_push: true
+    source_dir: app/web
+    environment_slug: node-js
+    # --include=dev: el CLI de Angular está en devDependencies y algunos buildpacks las omiten.
+    build_command: npm ci --include=dev && npx ng build --configuration production
+    output_dir: dist/web/browser
+    catchall_document: index.html   # Angular Router: /portal/... vuelve a index.html
+
+services:
+  - name: api
+    github:
+      repo: JuanDavidTriana/proyecto-final-VetCare-Clase-
+      branch: develop
+      deploy_on_push: true
+    source_dir: app/api
+    dockerfile_path: app/api/Dockerfile
+    http_port: 3000
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-1gb
+    health_check:
+      http_path: /health
+      initial_delay_seconds: 10
+      period_seconds: 10
+      timeout_seconds: 3
+    envs:
+      - key: NODE_ENV
+        value: production
+      # ── Base de datos ─────────────────────────────────────────────────────────────
+      # Opción A · MongoDB Atlas (gratis en M0): pega aquí la cadena mongodb+srv://...
+      - key: MONGO_URI
+        type: SECRET
+        value: CAMBIAR-mongodb+srv://usuario:clave@cluster.mongodb.net/?retryWrites=true&w=majority
+      # Opción B · MongoDB administrado de DigitalOcean: borra la línea de arriba, descomenta el bloque
+      # `databases` del final y usa estas dos en su lugar:
+      #   - key: MONGO_URI
+      #     value: ${db.DATABASE_URL}
+      #   - key: MONGO_CA_CERT
+      #     value: ${db.CA_CERT}
+      - key: MONGO_DB_NAME
+        value: vetcare
+      # ── Sesiones (Better Auth) ────────────────────────────────────────────────────
+      - key: BETTER_AUTH_SECRET
+        type: SECRET
+        value: CAMBIAR-genera-una-clave-aleatoria-de-64-caracteres
+      - key: BETTER_AUTH_URL
+        value: ${APP_URL}
+      - key: CORS_ORIGIN
+        value: ${APP_URL}
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAME_SITE
+        value: lax
+      # App Platform pone la IP real del cliente en do-connecting-ip (x-forwarded-for trae la del ingreso).
+      - key: CLIENT_IP_HEADER
+        value: do-connecting-ip
+      - key: TZ
+        value: America/Bogota
+      # ── Usuario dueño inicial (seed) ──────────────────────────────────────────────
+      - key: SEED_OWNER_NAME
+        value: Ana Dueña
+      - key: SEED_OWNER_EMAIL
+        value: owner@vetcare.dev
+      - key: SEED_OWNER_PASSWORD
+        type: SECRET
+        value: CAMBIAR-Admin1234
+
+jobs:
+  # Carga de datos antes de cada despliegue. Es idempotente: no duplica nada.
+  # Para producción (sin datos de demostración) cambia el comando a: node src/seed.js
+  - name: seed
+    kind: PRE_DEPLOY
+    github:
+      repo: JuanDavidTriana/proyecto-final-VetCare-Clase-
+      branch: develop
+      deploy_on_push: true
+    source_dir: app/api
+    dockerfile_path: app/api/Dockerfile
+    run_command: node src/seed.js --demo
+    instance_count: 1
+    instance_size_slug: apps-s-1vcpu-1gb
+    # Las mismas variables que el servicio api (la carga necesita la base y el dueño inicial).
+    envs:
+      - key: NODE_ENV
+        value: production
+      # ── Base de datos ─────────────────────────────────────────────────────────────
+      # Opción A · MongoDB Atlas (gratis en M0): pega aquí la cadena mongodb+srv://...
+      - key: MONGO_URI
+        type: SECRET
+        value: CAMBIAR-mongodb+srv://usuario:clave@cluster.mongodb.net/?retryWrites=true&w=majority
+      # Opción B · MongoDB administrado de DigitalOcean: borra la línea de arriba, descomenta el bloque
+      # `databases` del final y usa estas dos en su lugar:
+      #   - key: MONGO_URI
+      #     value: ${db.DATABASE_URL}
+      #   - key: MONGO_CA_CERT
+      #     value: ${db.CA_CERT}
+      - key: MONGO_DB_NAME
+        value: vetcare
+      # ── Sesiones (Better Auth) ────────────────────────────────────────────────────
+      - key: BETTER_AUTH_SECRET
+        type: SECRET
+        value: CAMBIAR-genera-una-clave-aleatoria-de-64-caracteres
+      - key: BETTER_AUTH_URL
+        value: ${APP_URL}
+      - key: CORS_ORIGIN
+        value: ${APP_URL}
+      - key: COOKIE_SECURE
+        value: "true"
+      - key: COOKIE_SAME_SITE
+        value: lax
+      # App Platform pone la IP real del cliente en do-connecting-ip (x-forwarded-for trae la del ingreso).
+      - key: CLIENT_IP_HEADER
+        value: do-connecting-ip
+      - key: TZ
+        value: America/Bogota
+      # ── Usuario dueño inicial (seed) ──────────────────────────────────────────────
+      - key: SEED_OWNER_NAME
+        value: Ana Dueña
+      - key: SEED_OWNER_EMAIL
+        value: owner@vetcare.dev
+      - key: SEED_OWNER_PASSWORD
+        type: SECRET
+        value: CAMBIAR-Admin1234
+
+# Opción B · MongoDB administrado de DigitalOcean (crea antes el clúster "vetcare-mongo" en Databases).
+# databases:
+#   - name: db
+#     engine: MONGODB
+#     production: true
+#     cluster_name: vetcare-mongo

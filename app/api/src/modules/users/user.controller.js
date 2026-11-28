@@ -7,6 +7,10 @@ export async function list(req, res) {
   res.json(await userService.listStaff(query));
 }
 
+export async function listVets(_req, res) {
+  res.json({ items: await userService.listActiveVets() });
+}
+
 export async function get(req, res) {
   const { id } = idParamsSchema.parse(req.params);
   res.json({ user: await userService.getStaff(id) });

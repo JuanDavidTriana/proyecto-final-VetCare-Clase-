@@ -1,0 +1,97 @@
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-slate-900">Personal</h1>
+      <p class="text-sm text-slate-600">Veterinarios y auxiliares de la clínica.</p>
+    </div>
+    <button hlmBtn type="button" (click)="openCreate()">
+      <ng-icon name="lucideUserPlus" class="text-lg" />
+      Agregar integrante
+    </button>
+  </div>
+
+  <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div>
+      <label hlmLabel for="staff-role-filter">Rol</label>
+      <select hlmInput id="staff-role-filter" #roleBox (change)="setRole(roleBox.value)">
+        <option value="">Todos</option>
+        <option value="vet">{{ roleLabels.vet }}</option>
+        <option value="assistant">{{ roleLabels.assistant }}</option>
+      </select>
+    </div>
+    <div>
+      <label hlmLabel for="staff-active-filter">Estado</label>
+      <select hlmInput id="staff-active-filter" #activeBox (change)="setActive(activeBox.value)">
+        <option value="">Todos</option>
+        <option value="true">{{ activeLabels.true }}</option>
+        <option value="false">{{ activeLabels.false }}</option>
+      </select>
+    </div>
+  </div>
+
+  @if (loading()) {
+    <div class="space-y-3">
+      @for (row of [1, 2, 3]; track row) {
+        <span hlmSkeleton class="h-12 w-full"></span>
+      }
+    </div>
+  } @else if (error()) {
+    <app-error-state [message]="error()!" (retry)="load()" />
+  } @else if (data(); as page) {
+    @if (page.items.length === 0) {
+      <app-empty-state illustration="undraw-medical-records" title="No hay integrantes con esos filtros"
+        description="Agrega a tus veterinarios y auxiliares para que usen VetCare." />
+    } @else {
+      <div hlmTableContainer>
+        <table hlmTable>
+          <caption class="sr-only">Personal de la clínica</caption>
+          <thead>
+            <tr>
+              <th hlmTh scope="col">Nombre</th>
+              <th hlmTh scope="col">Rol</th>
+              <th hlmTh scope="col">Correo</th>
+              <th hlmTh scope="col">Estado</th>
+              <th hlmTh scope="col"><span class="sr-only">Acciones</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (member of page.items; track member.id) {
+              <tr class="hover:bg-emerald-50/40">
+                <td hlmTd class="font-semibold text-slate-900">{{ member.name }}</td>
+                <td hlmTd><span hlmBadge variant="subtle">{{ roleText(member.role) }}</span></td>
+                <td hlmTd>{{ member.email }}</td>
+                <td hlmTd>{{ member.active ? activeLabels.true : activeLabels.false }}</td>
+                <td hlmTd>
+                  @if (member.role !== 'owner') {
+                    <div class="flex justify-end gap-1">
+                      <button hlmBtn variant="ghost" size="sm" type="button" (click)="openEdit(member)">
+                        <ng-icon name="lucidePencil" class="text-base" />
+                        Editar
+                      </button>
+                      <button hlmBtn variant="ghost" size="sm" type="button" (click)="toggling.set(member)">
+                        <ng-icon [name]="member.active ? 'lucideUserX' : 'lucideUserCheck'" class="text-base" />
+                        {{ member.active ? 'Desactivar' : 'Activar' }}
+                      </button>
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-pagination [page]="page.page" [pages]="page.pages" [total]="page.total" (pageChange)="goTo($event)" />
+    }
+  }
+</div>
+
+<app-staff-form-dialog [open]="formOpen()" [member]="editing()" (closed)="formOpen.set(false)" (saved)="onSaved()" />
+<app-confirm-dialog
+  [open]="toggling() !== null"
+  [title]="toggling()?.active ? '¿Desactivar a ' + toggling()?.name + '?' : '¿Activar a ' + toggling()?.name + '?'"
+  [message]="toggling()?.active ? 'No podrá iniciar sesión y se cerrarán sus sesiones abiertas. Sus consultas firmadas se conservan.' : 'Podrá volver a iniciar sesión.'"
+  [confirmLabel]="toggling()?.active ? 'Desactivar' : 'Activar'"
+  [busy]="busy()"
+  (cancelled)="toggling.set(null)"
+  (confirmed)="confirmToggle()"
+/>

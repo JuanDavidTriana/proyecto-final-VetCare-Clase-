@@ -1,0 +1,47 @@
+<section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
+  <div class="max-w-md">
+    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Crea tu cuenta de tutor</h1>
+    <p class="text-sm text-slate-600 mt-1">Consulta las mascotas, citas y vacunas que la clínica registra para ti.</p>
+
+    <form class="mt-8 space-y-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (errorMessage()) {
+        <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {{ errorMessage() }}
+        </div>
+      }
+
+      <app-form-field label="Nombre completo" for="reg-name" [error]="fieldError('name')">
+        <input hlmInput id="reg-name" autocomplete="name" formControlName="name" [error]="!!fieldError('name')" />
+      </app-form-field>
+
+      <app-form-field label="Correo" for="reg-email" [error]="fieldError('email')">
+        <input hlmInput id="reg-email" type="email" autocomplete="email" formControlName="email" [error]="!!fieldError('email')" />
+      </app-form-field>
+
+      <app-form-field label="Teléfono" for="reg-phone" [optional]="true" [error]="fieldError('phone')">
+        <input hlmInput id="reg-phone" type="tel" inputmode="numeric" autocomplete="tel" formControlName="phone"
+          [error]="!!fieldError('phone')" />
+      </app-form-field>
+
+      <app-form-field label="Contraseña" for="reg-password" [error]="fieldError('password')"
+        hint="Mínimo 8 caracteres, con mayúscula, minúscula y número.">
+        <input hlmInput id="reg-password" type="password" autocomplete="new-password" formControlName="password"
+          [error]="!!fieldError('password')" />
+      </app-form-field>
+
+      <app-form-field label="Confirmar contraseña" for="reg-confirm" [error]="fieldError('confirm')">
+        <input hlmInput id="reg-confirm" type="password" autocomplete="new-password" formControlName="confirm"
+          [error]="!!fieldError('confirm')" />
+      </app-form-field>
+
+      <button hlmBtn type="submit" class="w-full" [disabled]="submitting()">
+        {{ submitting() ? 'Creando cuenta…' : 'Crear cuenta' }}
+      </button>
+    </form>
+
+    <p class="text-sm text-slate-600 mt-6">
+      ¿Ya tienes cuenta?
+      <a routerLink="/login" hlmBtn variant="link" class="px-1 h-auto">Ingresar</a>
+    </p>
+  </div>
+</section>

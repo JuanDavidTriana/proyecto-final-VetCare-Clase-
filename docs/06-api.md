@@ -11,7 +11,7 @@
 | OK | `200` | recurso o lista |
 | Creado | `201` | recurso creado |
 | Sin contenido (DELETE) | `204` | — |
-| Datos inválidos o id mal formado | `400` | error de validación |
+| Datos inválidos o id mal formado | `400` | `{ mensaje, errores: [{ campo, mensaje }] }` |
 | Sin sesión o sesión inválida | `401` | error de autenticación |
 | Rol sin permiso | `403` | error de autorización |
 | No existe | `404` | error de recurso |
@@ -26,7 +26,7 @@ Las listas aceptan `?page=1&limit=20` y responden `{ items, total, page, limit, 
 
 | Método | Ruta | Acceso | Descripción |
 |---|---|---|---|
-| GET | `/health` | Público | Estado de la API y de la base de datos |
+| GET | `/health` | Público | Estado de la API y de la base de datos: `{ status, service, db, uptimeSeconds }` |
 
 ### Autenticación (`/api/auth`)
 
@@ -56,14 +56,14 @@ La migración copia el hash bcrypt existente y conserva el ObjectId de cada perf
 | POST | `/` | owner | Crea usuarios con rol `vet` o `assistant` |
 | GET | `/:id` | owner | Consulta personal |
 | PATCH | `/:id` | owner | Actualiza datos o desactiva personal |
-| GET | `/vets` | owner, vet, assistant | Solo id y nombre de veterinarios activos (planificado, tarea 2.4) |
+| GET | `/vets` | owner, vet, assistant | Responde `{ items: [{ id, name }] }` (sin paginación) con los veterinarios activos, ordenados por nombre |
 
 ### Tutores (`/api/clients`)
 
 | Método | Ruta | Roles | Notas |
 |---|---|---|---|
 | GET | `/` | owner, vet, assistant | Lista y busca tutores |
-| POST | `/` | owner, vet, assistant | Crea tutor con cuenta de acceso |
+| POST | `/` | owner, vet, assistant | Crea tutor con cuenta de acceso. `password` es opcional: si falta, se genera una contraseña temporal y se devuelve **una sola vez** en `temporaryPassword` |
 | GET | `/:id` | owner, vet, assistant | Incluye sus mascotas |
 | PATCH | `/:id` | owner, vet, assistant | Edita datos del tutor |
 
@@ -71,9 +71,9 @@ La migración copia el hash bcrypt existente y conserva el ObjectId de cada perf
 
 | Método | Ruta | Roles | Notas |
 |---|---|---|---|
-| GET | `/` | todos | Un cliente solo ve sus mascotas |
+| GET | `/` | todos | Filtros `search` (nombre de la mascota o del tutor), `species`, `owner`, `page`, `limit`. Cada mascota incluye `tutor: { id, name, phone }`. Un cliente solo ve las suyas |
 | POST | `/` | owner, vet, assistant | El personal indica `owner` (tutor) |
-| GET | `/:id` | todos | Un cliente solo ve sus mascotas |
+| GET | `/:id` | todos | Incluye `tutor: { id, name, phone }`. Un cliente solo ve las suyas; una ajena responde 404 |
 | PATCH | `/:id` | owner, vet, assistant | Edita los datos de la mascota |
 | DELETE | `/:id` | owner | Elimina una mascota |
 
@@ -91,11 +91,11 @@ La migración copia el hash bcrypt existente y conserva el ObjectId de cada perf
 
 | Método | Ruta | Roles | Notas |
 |---|---|---|---|
-| GET | `/` | todos | Filtros `date` (YYYY-MM-DD), `vet`, `pet`, `status`, `page`, `limit`; el cliente solo ve las citas de sus mascotas |
+| GET | `/` | todos | Filtros `date` (YYYY-MM-DD, día en hora de Colombia, RN-15), `vet`, `pet`, `status`, `page`, `limit`; el cliente solo ve las citas de sus mascotas |
 | POST | `/` | owner, vet, assistant | Exige `pet`, `vet`, `date` y `reason`; la fecha no puede estar en el pasado; choque con otra cita del mismo veterinario a menos de 30 min → 409 |
 | GET | `/:id` | todos | El cliente solo ve las de sus mascotas (una ajena responde 404) |
 | PATCH | `/:id` | owner, vet, assistant | Reprograma (fecha, veterinario, mascota o motivo) |
-| PATCH | `/:id/status` | `done`: owner, vet · `cancelled`: owner, vet, assistant | Cambia el estado |
+| PATCH | `/:id/status` | `done`: owner, vet · `cancelled`: owner, vet, assistant | Body `{ status: 'done' \| 'cancelled' }` (otro valor → 400). Solo una cita `scheduled` cambia de estado; una atendida o cancelada → 409 (D-09) |
 | DELETE | `/:id` | owner | Elimina la cita |
 
 ### Dashboard (planificado)
@@ -104,7 +104,7 @@ La migración copia el hash bcrypt existente y conserva el ObjectId de cada perf
 |---|---|---|---|
 | GET | `/api/dashboard` | owner, vet, assistant | Indicadores de la clínica; el veterinario ve su agenda |
 
-> La tabla completa de permisos por rol está en [`permisos.json`](./permisos.json). Hasta la tarea 2.4 el backend todavía permite al cliente crear y editar sus mascotas, agendar y cancelar sus citas, y a todo el personal eliminar mascotas.
+> La tabla completa de permisos por rol está en [`permisos.json`](./permisos.json). El cliente solo lee: no crea ni edita mascotas y no agenda ni cancela citas (decisiones D-01 y D-04). Por regla de negocio RN-16 la contraseña nunca viaja en una respuesta; la única excepción es `temporaryPassword`, que solo aparece una vez cuando el API la genera al crear un tutor.
 
 ## Ejemplo de registro
 
@@ -117,4 +117,4 @@ Content-Type: application/json
 
 La respuesta establece la cookie de sesión. El cliente debe conservarla y enviarla en las siguientes llamadas; no debe guardar tokens en `localStorage`.
 
-Configura `BETTER_AUTH_SECRET` con un valor aleatorio de al menos 32 caracteres, `BETTER_AUTH_URL` con la URL pública de la API y `CORS_ORIGIN` con los orígenes permitidos separados por comas.
+Configura `BETTER_AUTH_SECRET` con un valor aleatorio de al menos 32 caracteres, `BETTER_AUTH_URL` con la URL pública por la que el navegador llega a la API (con el proxy de nginx es la URL de la web) y `CORS_ORIGIN` con los orígenes permitidos separados por comas. `COOKIE_SAME_SITE` es `lax` por defecto; usa `none` solo si web y API quedan en dominios distintos con HTTPS.

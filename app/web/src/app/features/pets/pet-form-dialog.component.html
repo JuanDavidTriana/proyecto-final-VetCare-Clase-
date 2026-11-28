@@ -1,0 +1,65 @@
+<app-dialog [open]="open()" [title]="isEdit ? 'Editar mascota' : 'Registrar mascota'" (closed)="closed.emit()">
+  <form class="space-y-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (serverError()) {
+      <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ serverError() }}</div>
+    }
+
+    @if (!isEdit) {
+      @if (presetTutor(); as tutor) {
+        <p class="text-sm text-slate-600">Tutor: <strong class="text-slate-900">{{ tutor.name }}</strong></p>
+      } @else {
+        <div class="grid sm:grid-cols-2 gap-4">
+          <app-form-field label="Buscar tutor" for="pet-tutor-search" hint="Nombre, correo, documento o teléfono">
+            <input hlmInput id="pet-tutor-search" type="search" autocomplete="off" #tutorQuery
+              (input)="searchTutor(tutorQuery.value)" />
+          </app-form-field>
+          <app-form-field label="Tutor" for="pet-owner" [error]="error('owner')">
+            <select hlmInput id="pet-owner" formControlName="owner" [error]="!!error('owner')">
+              <option value="">{{ tutorOptions().length ? 'Elige un tutor' : 'Busca primero' }}</option>
+              @for (option of tutorOptions(); track option.id) {
+                <option [value]="option.id">{{ option.name }}</option>
+              }
+            </select>
+          </app-form-field>
+        </div>
+      }
+    }
+
+    <div class="grid sm:grid-cols-2 gap-4">
+      <app-form-field label="Nombre" for="pet-name" [error]="error('name')">
+        <input hlmInput id="pet-name" formControlName="name" [error]="!!error('name')" />
+      </app-form-field>
+      <app-form-field label="Especie" for="pet-species" [error]="error('species')">
+        <select hlmInput id="pet-species" formControlName="species">
+          @for (s of species; track s) {
+            <option [value]="s">{{ speciesLabels[s] }}</option>
+          }
+        </select>
+      </app-form-field>
+      <app-form-field label="Sexo" for="pet-sex" [error]="error('sex')">
+        <select hlmInput id="pet-sex" formControlName="sex">
+          <option value="M">{{ sexLabels.M }}</option>
+          <option value="F">{{ sexLabels.F }}</option>
+        </select>
+      </app-form-field>
+      <app-form-field label="Raza" for="pet-breed" [optional]="true" [error]="error('breed')">
+        <input hlmInput id="pet-breed" formControlName="breed" />
+      </app-form-field>
+      <app-form-field label="Fecha de nacimiento" for="pet-birth" [optional]="true" [error]="error('birthDate')">
+        <input hlmInput id="pet-birth" type="date" [max]="today" formControlName="birthDate" [error]="!!error('birthDate')" />
+      </app-form-field>
+      <app-form-field label="Peso (kg)" for="pet-weight" [optional]="true" [error]="error('weightKg')">
+        <input hlmInput id="pet-weight" type="number" min="0" step="0.1" formControlName="weightKg" [error]="!!error('weightKg')" />
+      </app-form-field>
+    </div>
+
+    <app-form-field label="Notas" for="pet-notes" [optional]="true" [error]="error('notes')">
+      <textarea hlmInput id="pet-notes" rows="3" formControlName="notes"></textarea>
+    </app-form-field>
+
+    <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+      <button hlmBtn variant="outline" type="button" (click)="closed.emit()">Cancelar</button>
+      <button hlmBtn type="submit" [disabled]="submitting()">{{ submitting() ? 'Guardando…' : 'Guardar' }}</button>
+    </div>
+  </form>
+</app-dialog>

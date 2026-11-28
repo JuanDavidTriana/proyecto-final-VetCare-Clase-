@@ -1,8 +1,9 @@
 import { AppError } from '../../utils/AppError.js';
 import { ROLES, STAFF } from '../../utils/roles.js';
-import { Appointment, SLOT_DURATION } from './appointments.model.js';
+import { Appointment, SLOT_DURATION } from './appointment.model.js';
 import { Pet } from '../pets/pet.model.js';
 import { User } from '../users/user.model.js';
+import { clinicDayRange } from '../../utils/dates.js';
 
 const isStaff = (user) => STAFF.includes(user.role);
 
@@ -24,13 +25,10 @@ async function assertValidVet(vetId) {
   return vet;
 }
 
-async function assertAccessiblePet(petId, user) {
+// Solo el personal agenda (lo exige el router), así que basta con que la mascota exista.
+async function assertPetExists(petId) {
   const pet = await Pet.findById(petId);
   if (!pet) throw new AppError('Mascota no encontrada', 404);
-
-  if (!isStaff(user) && pet.owner.toString() !== user.id) {
-    throw new AppError('No tienes permisos para agendar citas de esta mascota', 403);
-  }
   return pet;
 }
 
@@ -78,11 +76,10 @@ export async function listAppointments(user, { date, vet, pet, status, page, lim
 
   if (status) filter.status = status;
 
-  // Filtro por día específico (HU-14: ?date=YYYY-MM-DD)
+  // Filtro por día específico (HU-14: ?date=YYYY-MM-DD), en hora de Colombia (RN-15)
   if (date) {
-    const startOfDay = new Date(`${date}T00:00:00.000Z`);
-    const endOfDay = new Date(`${date}T23:59:59.999Z`);
-    filter.date = { $gte: startOfDay, $lte: endOfDay };
+    const { start, end } = clinicDayRange(date);
+    filter.date = { $gte: start, $lte: end };
   }
 
   const [items, total] = await Promise.all([
@@ -114,7 +111,7 @@ export async function getAppointment(id, user) {
 
 export async function createAppointment(data, user) {
   await assertValidVet(data.vet);
-  await assertAccessiblePet(data.pet, user);
+  await assertPetExists(data.pet);
   await assertNoConflict(data.vet, data.date);
 
   const appointment = await Appointment.create({
@@ -130,7 +127,7 @@ export async function createAppointment(data, user) {
   ]);
 }
 
-export async function updateAppointment(id, data, user) {
+export async function updateAppointment(id, data) {
   const appointment = await findAppointmentOr404(id);
 
   const targetVet = data.vet ?? appointment.vet?._id ?? appointment.vet;
@@ -141,7 +138,7 @@ export async function updateAppointment(id, data, user) {
   }
 
   if (data.pet) {
-    await assertAccessiblePet(data.pet, user);
+    await assertPetExists(data.pet);
   }
 
   if (data.vet || data.date) {
@@ -166,16 +163,15 @@ export async function updateAppointment(id, data, user) {
 export async function updateStatus(id, newStatus, user) {
   const appointment = await findAppointmentOr404(id);
 
-  if (newStatus === 'done') {
-    if (user.role !== ROLES.VET && user.role !== ROLES.OWNER) {
-      throw new AppError('Solo el veterinario puede marcar una cita como atendida (done)', 403);
-    }
+  // D-09 (recomendación aplicada, pendiente de confirmar por el PO): solo una cita programada
+  // cambia de estado. Una cita atendida o cancelada queda cerrada.
+  if (appointment.status !== 'scheduled') {
+    throw new AppError('Solo se puede cambiar el estado de una cita programada', 409);
   }
 
-  if (newStatus === 'cancelled' && !isStaff(user)) {
-    const petOwnerId = appointment.pet?.owner?._id?.toString() ?? appointment.pet?.owner?.toString();
-    if (petOwnerId !== user.id) {
-      throw new AppError('No tienes permisos para cancelar esta cita', 403);
+  if (newStatus === 'done') {
+    if (user.role !== ROLES.VET && user.role !== ROLES.OWNER) {
+      throw new AppError('Solo el veterinario o el dueño pueden marcar una cita como atendida', 403);
     }
   }
 

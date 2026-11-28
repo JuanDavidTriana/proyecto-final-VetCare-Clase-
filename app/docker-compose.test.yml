@@ -1,0 +1,80 @@
+# Despliegue de PRUEBA de VetCare (stack completo con datos de demostración).
+#
+#   ../scripts/despliegue-test.sh            → construye, levanta, carga datos y verifica
+#   docker compose -f docker-compose.test.yml down -v   → lo borra todo (datos incluidos)
+#
+# Es un proyecto aparte ("vetcare-test"): no choca con el docker-compose.yml de desarrollo.
+# Solo se publica la web (puerto 4300 por defecto); la API y MongoDB quedan dentro de la red de Docker
+# y el navegador llega a la API a través del proxy de nginx (/api y /health), igual que en producción.
+#
+# Variables opcionales (en la terminal o en un archivo .env junto a este archivo):
+#   TEST_WEB_PORT      puerto publicado de la web (4300)
+#   TEST_PUBLIC_URL    URL con la que se abre la web (http://localhost:4300). Si la abren desde otra
+#                      máquina, usa http://<IP>:4300 aquí.
+#   BETTER_AUTH_SECRET clave de sesiones (mínimo 32 caracteres). Hay una por defecto SOLO para pruebas.
+name: vetcare-test
+
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: vetcare
+      MONGO_INITDB_ROOT_PASSWORD: vetcare-test-123
+      TZ: America/Bogota
+    volumes:
+      - mongo_test_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # Carga de datos de demostración (dueño, personal, tutores, mascotas y citas de ayer, hoy y mañana).
+  # Corre una vez y termina; es idempotente, así que volver a levantar el stack no duplica datos.
+  seed:
+    build: ./api
+    command: ["node", "src/seed.js", "--demo"]
+    restart: "no"
+    environment: &api-env
+      NODE_ENV: production
+      MONGO_URI: mongodb://vetcare:vetcare-test-123@mongo:27017/vetcare_test?authSource=admin
+      BETTER_AUTH_URL: ${TEST_PUBLIC_URL:-http://localhost:4300}
+      CORS_ORIGIN: ${TEST_PUBLIC_URL:-http://localhost:4300}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-test-only-secret-change-me-0123456789abcdef}
+      # Se sirve por http: sin Secure para que el login funcione también desde http://<IP>:puerto.
+      COOKIE_SECURE: "false"
+      COOKIE_SAME_SITE: lax
+      # nginx pone la IP real del cliente en x-forwarded-for (rate limit de login por persona).
+      CLIENT_IP_HEADER: x-forwarded-for
+      SEED_OWNER_NAME: Ana Dueña
+      SEED_OWNER_EMAIL: owner@vetcare.dev
+      SEED_OWNER_PASSWORD: Admin1234
+      TZ: America/Bogota
+    healthcheck:
+      disable: true
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  api:
+    build: ./api
+    restart: unless-stopped
+    environment:
+      <<: *api-env
+      PORT: 3000
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+
+  web:
+    build: ./web
+    restart: unless-stopped
+    ports:
+      - "${TEST_WEB_PORT:-4300}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  mongo_test_data:

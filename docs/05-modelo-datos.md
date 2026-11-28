@@ -17,7 +17,7 @@ erDiagram
         ObjectId _id
         string name
         string email UK
-        string password "hash bcrypt, select:false"
+        string password "solo cuentas antiguas, select:false"
         string role "owner|vet|assistant|client"
         string phone
         string document "solo client"
@@ -66,6 +66,8 @@ erDiagram
 
 > Todas las colecciones usan `timestamps: true`, así que tienen `createdAt` y `updatedAt`.
 
+> **Credenciales:** las contraseñas no viven en `users`. Better Auth guarda el hash (Argon2id, o bcrypt en cuentas importadas) en su colección `account` y las sesiones en `session`, con el mismo ObjectId del perfil ([ADR-0004](./adr/0004-argon2id.md)). El campo `password` de `User` solo lo usa `npm run auth:migrate` para importar cuentas antiguas, y lo borra al terminar.
+
 ## Decisiones de modelado
 
 | Pregunta | Decisión | Razón |
@@ -75,6 +77,8 @@ erDiagram
 | ¿Vacunas embebidas en Pet? | **No.** Colección `vaccinations` | Necesitamos consultar "vacunas que vencen en 30 días" en todas las mascotas |
 | ¿Borrar personal? | **Desactivar** (`active: false`) | Las consultas guardan la referencia al veterinario que las firmó |
 | ¿`vet` de la consulta en el body? | **No.** Se toma de `req.user.id` | Así nadie puede firmar una consulta en nombre de otro |
+| ¿En qué zona horaria es el "día" de la agenda? | **Colombia (America/Bogota, UTC-05:00).** `date` se guarda en UTC y `?date=YYYY-MM-DD` se convierte a [05:00 UTC, 04:59:59.999 UTC del día siguiente] | RN-15: una cita a las 8 p. m. no debe aparecer en el día siguiente |
+| ¿Qué cambios de estado tiene una cita? | `scheduled` → `done` o `scheduled` → `cancelled`. Una cita cerrada no cambia | D-09 (recomendación aplicada, pendiente de confirmar por el PO) |
 
 ## Índices
 
@@ -91,9 +95,11 @@ erDiagram
 
 ## Datos de ejemplo (seed)
 
-El script `npm run seed` (Sprint 1) crea:
+`npm run seed` crea el dueño; `npm run seed:demo` crea además (datos en `app/api/src/seed/demo-data.js`, probados en `tests/seed.test.js`):
 
-- 1 dueño (`owner@vetcare.dev`), 2 veterinarios y 1 auxiliar
-- 5 tutores con 1 o 2 mascotas cada uno
-- Citas para hoy y para mañana
-- Vacunas con vencimientos en los próximos 30 días, para probar el dashboard
+- 2 veterinarios y 1 auxiliar (contraseña `Demo1234`)
+- 3 tutores con 5 mascotas en total (contraseña `Cliente1234`)
+- 6 citas relativas al día de la carga, en hora de Colombia: 1 atendida ayer, 4 programadas hoy y 1 mañana, sin choques de horario
+- Las vacunas con vencimientos próximos se agregan cuando exista el módulo (Sprint 3, HU-18)
+
+Es idempotente: volver a ejecutarlo no duplica usuarios, mascotas ni citas.

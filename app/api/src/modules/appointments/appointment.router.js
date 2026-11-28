@@ -15,8 +15,9 @@ export const appointmentRouter = Router();
 appointmentRouter.use(authenticate);
 
 appointmentRouter.get('/', controller.list);
-appointmentRouter.post('/', validate(createAppointmentSchema), controller.create);
+appointmentRouter.post('/', authorize(...STAFF), validate(createAppointmentSchema), controller.create);
 appointmentRouter.get('/:id', controller.get);
 appointmentRouter.patch('/:id', authorize(...STAFF), validate(updateAppointmentSchema), controller.update);
-appointmentRouter.patch('/:id/status', validate(updateStatusSchema), controller.updateStatus);
+// El cliente no agenda ni cancela en el MVP (D-04). 'done' lo restringe además el servicio (RN-10).
+appointmentRouter.patch('/:id/status', authorize(...STAFF), validate(updateStatusSchema), controller.updateStatus);
 appointmentRouter.delete('/:id', authorize(ROLES.OWNER), controller.remove);

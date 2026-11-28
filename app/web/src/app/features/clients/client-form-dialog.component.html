@@ -1,0 +1,58 @@
+<app-dialog [open]="open()" [title]="isEdit ? 'Editar tutor' : 'Registrar tutor'" (closed)="temporaryPassword() ? finish() : closed.emit()">
+  @if (temporaryPassword(); as temp) {
+    <div class="space-y-4">
+      <p class="text-sm text-slate-600">
+        Entrégale al tutor esta contraseña temporal. <strong class="text-slate-900">No se volverá a mostrar.</strong>
+      </p>
+      <p class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 font-mono text-lg text-emerald-800 tracking-wider break-all">{{ temp }}</p>
+      <div class="flex justify-end">
+        <button hlmBtn type="button" (click)="finish()">Listo</button>
+      </div>
+    </div>
+  } @else {
+    <form class="space-y-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (serverError()) {
+        <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{{ serverError() }}</div>
+      }
+      <div class="grid sm:grid-cols-2 gap-4">
+        <app-form-field label="Nombre completo" for="client-name" [error]="error('name')">
+          <input hlmInput id="client-name" formControlName="name" [error]="!!error('name')" />
+        </app-form-field>
+        <app-form-field label="Correo" for="client-email" [error]="error('email')" [hint]="isEdit ? 'El correo no se puede cambiar.' : ''">
+          <input hlmInput id="client-email" type="email" formControlName="email" [error]="!!error('email')" />
+        </app-form-field>
+        <app-form-field label="Teléfono" for="client-phone" [optional]="true" [error]="error('phone')">
+          <input hlmInput id="client-phone" type="tel" inputmode="numeric" formControlName="phone" [error]="!!error('phone')" />
+        </app-form-field>
+        <app-form-field label="Documento" for="client-document" [optional]="true" [error]="error('document')">
+          <input hlmInput id="client-document" formControlName="document" [error]="!!error('document')" />
+        </app-form-field>
+      </div>
+
+      @if (!isEdit) {
+        <app-form-field label="Contraseña temporal" for="client-password" [optional]="true" [error]="error('password')"
+          hint="Si la dejas vacía, VetCare genera una y te la muestra una sola vez.">
+          <div class="flex gap-2">
+            <input hlmInput id="client-password" type="text" autocomplete="off" formControlName="password" [error]="!!error('password')" />
+            <button hlmBtn variant="outline" type="button" (click)="generate()">
+              <ng-icon name="lucideKeyRound" class="text-base" />
+              Generar
+            </button>
+          </div>
+        </app-form-field>
+      } @else {
+        <label class="flex items-center gap-3 text-sm text-slate-700" for="client-active">
+          <input id="client-active" type="checkbox" formControlName="active"
+            class="h-4 w-4 rounded border-emerald-300 text-emerald-600 focus-visible:ring-2 focus-visible:ring-emerald-500" />
+          Tutor activo (puede iniciar sesión en el portal)
+        </label>
+      }
+
+      <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2">
+        <button hlmBtn variant="outline" type="button" (click)="closed.emit()">Cancelar</button>
+        <!-- check-design-ignore RD-02: el botón "Listo" está en la rama @if excluyente -->
+        <button hlmBtn type="submit" [disabled]="submitting()">{{ submitting() ? 'Guardando…' : 'Guardar' }}</button>
+      </div>
+    </form>
+  }
+</app-dialog>

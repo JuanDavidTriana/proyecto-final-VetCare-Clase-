@@ -1,5 +1,7 @@
 # Plan de desarrollo · Portal Clínico VetCare (Angular + Spartan UI)
 
+> **Estado (27 nov 2026):** fases 0 a 4 construidas y en revisión (tareas 2.4 y 2.7 a 2.10 de [`10-plan-trabajo.md`](./10-plan-trabajo.md)). Diferencias con este plan: los diálogos usan `<dialog>` nativo (ver `AGENTS.md` §5), el menú y los botones leen `permissions.generated.ts` (generado desde `permisos.json`), la cookie usa `SameSite=Lax` por el mismo origen y las ilustraciones reutilizan las 4 de unDraw que ya existían. Falta la verificación manual con el stack de Docker.
+
 ## Objetivo
 
 Construir el **portal clínico** dentro de la app Angular ya existente (`app/web`) usando **solo las funciones que ya tiene el backend**:
@@ -28,7 +30,7 @@ Será **una sola app con layout por rol**: el personal (dueño / veterinario / a
 > **Sesión basada en cookies, no en token.** Better Auth usa una cookie httpOnly, así que *no* guardamos tokens en `localStorage`. Un interceptor agrega `withCredentials: true` y, ante un 401, redirige a `/login`. Esto cumple la intención de HU-11 de forma más segura (OWASP A07).
 
 > [!NOTE]
-> **Diferencia resuelta con la decisión D-01:** el cliente ve sus mascotas en solo lectura. El backend todavía permite que el cliente cree y edite sus mascotas; se ajusta en la tarea 2.4 de [`docs/10-plan-trabajo.md`](./10-plan-trabajo.md).
+> **Diferencia resuelta con la decisión D-01:** el cliente ve sus mascotas en solo lectura, y el backend ya lo exige (tarea 2.4 de [`docs/10-plan-trabajo.md`](./10-plan-trabajo.md)).
 
 ### Matriz que aplicará la interfaz
 
